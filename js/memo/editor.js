@@ -9,16 +9,17 @@ const refreshDecorations = StateEffect.define();
 const checkPrefix = text => /^[☐☑]/.test(text);
 const prefixLength = text => checkPrefix(text) ? (text[1] === " " ? 2 : 1) : 0;
 
-function toggleCheckAt(view, position) {
+function toggleCheckAt(view, position, onCheck = null) {
   if (!Number.isInteger(position) || position < 0 || position >= view.state.doc.length) return;
   const line = view.state.doc.lineAt(position);
   if (line.from !== position || !checkPrefix(line.text)) return;
+  if (onCheck) { onCheck({from: line.from, to: line.to, number: line.number, text: line.text}); return; }
   const next = line.text[0] === "☑" ? "☐" : "☑";
   view.dispatch({ changes: { from: position, to: position + 1, insert: next }, userEvent: "input.check" });
 }
 
 class CheckWidget extends WidgetType {
-  constructor(checked, position) { super(); this.checked = checked; this.position = position; }
+  constructor(checked, position, onCheck) { super(); this.checked = checked; this.position = position; this.onCheck = onCheck; }
   eq(other) { return other.checked === this.checked && other.position === this.position; }
   setAttributes(button) {
     button.dataset.memoCheckbox = String(this.position);
@@ -38,7 +39,7 @@ class CheckWidget extends WidgetType {
     button.addEventListener("mousedown", event => event.preventDefault());
     button.addEventListener("click", event => {
       event.preventDefault();
-      toggleCheckAt(view, Number(button.dataset.memoCheckbox));
+      toggleCheckAt(view, Number(button.dataset.memoCheckbox), this.onCheck);
     });
     wrap.append(button);
     return wrap;
@@ -50,14 +51,14 @@ class CheckWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
-function decorationsFor(view) {
+function decorationsFor(view, onCheck) {
   const marks = [], seen = new Set();
   for (const range of view.visibleRanges) {
     let line = view.state.doc.lineAt(range.from);
     while (line.from <= range.to) {
       if (!seen.has(line.number) && checkPrefix(line.text)) {
         seen.add(line.number);
-        marks.push(Decoration.replace({widget: new CheckWidget(line.text[0] === "☑", line.from)}).range(line.from, line.from + 1));
+        marks.push(Decoration.replace({widget: new CheckWidget(line.text[0] === "☑", line.from, onCheck)}).range(line.from, line.from + 1));
         const contentFrom = line.from + prefixLength(line.text);
         if (line.text[0] === "☑" && contentFrom < line.to) {
           marks.push(Decoration.mark({class: "memo-editor-done"}).range(contentFrom, line.to));
@@ -94,8 +95,10 @@ function plainHTML(html) {
 export function createMemoEditor(host, {
   text = "", onChange = () => {}, onFiles = () => {},
   onCompositionChange = () => {}, ruled = true,
+  onCheck = null, checklistOnly = false, historyHandlers = null,
+  label = "メモ本文", hint = "ここにメモ",
 } = {}) {
-  let destroyed = false, compositionActive = false, compositionFrame = 0, ruledEnabled = !!ruled;
+  let destroyed = false, compositionActive = false, compositionFrame = 0, ruledEnabled = !!ruled, notifyChanges = true;
   let lastText = String(text), enterKeydownPending = false, enterPendingTimer = 0;
   const appleTouch = /iP(?:hone|ad|od)/.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -110,7 +113,7 @@ export function createMemoEditor(host, {
     if (from !== to) return false;
     const line = view.state.doc.lineAt(from), prefix = prefixLength(line.text);
     if (!prefix || from < line.from + prefix) return false;
-    if (line.text.slice(prefix).length === 0) {
+    if (!checklistOnly && line.text.slice(prefix).length === 0) {
       view.dispatch({changes: {from: line.from, to: line.from + prefix, insert: ""}, userEvent: "input"});
     } else {
       view.dispatch(view.state.replaceSelection("\n☐ "), {scrollIntoView: true, userEvent: "input"});
@@ -118,13 +121,13 @@ export function createMemoEditor(host, {
     return true;
   };
   const decorationPlugin = ViewPlugin.fromClass(class {
-    constructor(view) { this.decorations = decorationsFor(view); }
+    constructor(view) { this.decorations = decorationsFor(view, onCheck); }
     update(update) {
       // Keep composition DOM stable. Remap old marks until the native IME commits.
       if (compositionActive || update.view.composing) {
         if (update.docChanged) this.decorations = this.decorations.map(update.changes);
       } else if (update.docChanged || update.viewportChanged || update.transactions.some(t => t.effects.some(e => e.is(refreshDecorations)))) {
-        this.decorations = decorationsFor(update.view);
+        this.decorations = decorationsFor(update.view, onCheck);
       }
     }
   }, {decorations: plugin => plugin.decorations});
@@ -170,6 +173,13 @@ export function createMemoEditor(host, {
       return true;
     },
     beforeinput(event, view) {
+      if (historyHandlers && (event.inputType === "historyUndo" || event.inputType === "historyRedo")) {
+        if (!event.cancelable || compositionActive || view.composing) return false;
+        event.preventDefault();
+        if (event.inputType === "historyUndo") historyHandlers.undo();
+        else historyHandlers.redo();
+        return true;
+      }
       if (event.inputType !== "insertParagraph" && event.inputType !== "insertLineBreak") return false;
       if (!event.cancelable || event.isComposing || compositionActive || view.composing) return false;
       // CodeMirror handles iOS's delayed Enter after a keydown. This fallback is
@@ -224,12 +234,26 @@ export function createMemoEditor(host, {
       doc: lastText,
       extensions: [
         EditorView.editorAttributes.of(() => ({class: ruledEnabled ? "memo-editor memo-editor-ruled" : "memo-editor"})),
-        EditorView.contentAttributes.of({id: "d-text-input", role: "textbox", "aria-label": "メモ本文", "aria-multiline": "true", spellcheck: "false", autocapitalize: "sentences"}),
+        EditorView.contentAttributes.of({id: "d-text-input", role: "textbox", "aria-label": label, "aria-multiline": "true", spellcheck: "false", autocapitalize: "sentences"}),
         EditorView.lineWrapping,
-        placeholder("ここにメモ"),
-        history(),
+        placeholder(hint),
+        historyHandlers ? [] : history(),
+        checklistOnly ? EditorState.transactionFilter.of(transaction => {
+          if (compositionActive || (!transaction.docChanged && !transaction.effects.some(effect => effect.is(refreshDecorations)))) return transaction;
+          const changes = [];
+          for (let number = 1; number <= transaction.newDoc.lines; number++) {
+            const line = transaction.newDoc.line(number);
+            if (!checkPrefix(line.text)) changes.push({from: line.from, insert: "☐ "});
+          }
+          return changes.length ? [transaction, {changes, sequential: true}] : transaction;
+        }) : [],
         Prec.high(events),
         keymap.of([
+          ...(historyHandlers ? [
+            {key: "Mod-z", run: () => { historyHandlers.undo(); return true; }},
+            {key: "Mod-Shift-z", run: () => { historyHandlers.redo(); return true; }},
+            {key: "Mod-y", run: () => { historyHandlers.redo(); return true; }},
+          ] : []),
           {key: "Enter", run: view => {
             clearPendingEnter();
             if (compositionActive || view.composing) return false;
@@ -237,13 +261,13 @@ export function createMemoEditor(host, {
           }},
           // Do not fall through to a second Enter command during IME commit.
           ...defaultKeymap.filter(binding => binding.key !== "Enter"),
-          ...historyKeymap,
+          ...(historyHandlers ? [] : historyKeymap),
         ]),
         decorationPlugin,
         EditorView.updateListener.of(update => {
           if (!update.docChanged || destroyed) return;
           lastText = update.state.sliceDoc();
-          onChange(lastText);
+          if (notifyChanges) onChange(lastText);
         }),
       ],
     }),
@@ -274,6 +298,16 @@ export function createMemoEditor(host, {
   view.dom.addEventListener("keydown", captureEnter, true);
   return {
     getText: () => destroyed ? lastText : view.state.sliceDoc(),
+    replaceText(value) {
+      if (destroyed) return;
+      const next = String(value), selection = view.state.selection.main;
+      notifyChanges = false;
+      try {
+        view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: next},
+          selection: {anchor: Math.min(selection.anchor, next.length), head: Math.min(selection.head, next.length)}});
+        lastText = view.state.sliceDoc();
+      } finally { notifyChanges = true; }
+    },
     getSelection() {
       const {from, to, anchor, head} = view.state.selection.main;
       return {from, to, anchor, head};

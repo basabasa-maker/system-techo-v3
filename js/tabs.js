@@ -7,6 +7,8 @@ import { renderMealTab, pullAndRender as pullMeal } from "./meal.js";
 import { daysAgoYmd } from "./date-util.js";
 import { renderGoalsTab, pullAndRender as pullGoals, disposeGoalsTab } from "./goals.js";
 
+import { renderShoppingTab, pullAndRender as pullShopping, disposeShoppingTab } from "./shopping.js";
+
 export const DEFAULT_TAB = "task";
 
 // 上のボタンの表示順は index.html で決める。
@@ -25,5 +27,6 @@ export const TAB_DEFINITIONS = Object.freeze({
   habit: { render: renderHabitTab, refresh: () => pullHabit(), resume: resumeHealthSync, dispose: disposeHabitTab },
   meal: { render: renderMealTab, refresh: () => pullMeal() },
   memo: { render: renderMemoTab, refresh: () => pullMemo(), dispose: disposeMemoTab },
+  shopping: { render: renderShoppingTab, refresh: () => pullShopping(), dispose: disposeShoppingTab },
   goals: { render: renderGoalsTab, refresh: () => pullGoals(), dispose: disposeGoalsTab },
 });

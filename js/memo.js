@@ -13,6 +13,7 @@
 import { splitBody } from "./memo/body.js";
 import { createMemoDocument } from "./memo/document.js";
 import { createMemoEditor } from "./memo/editor.js";
+import { bindMemoViewport } from "./memo/viewport.js";
 import { createMemoRepository } from "./memo/repository.js";
 import { uploadFile, loadAttachment } from "./memo/attachments.js";
 import * as store from "./store.js";
@@ -135,7 +136,7 @@ function paintBody() {
     // アーカイブしたメモは、アーカイブの一覧にだけ出す
     if (!!e.archived !== state.showArchived) return false;
     // 日記（journal）はDailyタブの内容。Memoタブには出さない
-    if (e.entry_type === "journal") return false;
+    if (e.entry_type === "journal" || e.entry_type === "shopping") return false;
     if (needle) {
       const hay = (
         String(e.title || "") +
@@ -662,33 +663,6 @@ function bindDetail() {
 
 // Only the document scroller moves. Keep the editor inside the visible viewport
 // without mirrored text, a fake caret or scroll-position correction loops.
-function bindMemoViewport(detail) {
-  const viewport = window.visualViewport;
-  let frame = 0;
-  const measure = () => {
-    frame = 0;
-    if (!detail.isConnected) return;
-    // The main scroller is a direct child of the fixed, top:0 app shell.
-    // offsetTop stays in that layout coordinate system. Its client rect moves
-    // during iOS keyboard panning and would apply the same shift a second time.
-    const top = Math.max(0, globalThis.document.getElementById("scroll-container")?.offsetTop || 0);
-    const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
-    detail.style.top = top + "px";
-    detail.style.height = Math.max(120, bottom - top) + "px";
-    detail.classList.toggle("memo-keyboard-open", !!viewport && window.innerHeight - viewport.height > 120);
-  };
-  const request = () => { if (!frame) frame = requestAnimationFrame(measure); };
-  measure();
-  viewport?.addEventListener("resize", request);
-  window.addEventListener("resize", request);
-  window.addEventListener("orientationchange", request);
-  return () => {
-    cancelAnimationFrame(frame);
-    viewport?.removeEventListener("resize", request);
-    window.removeEventListener("resize", request);
-    window.removeEventListener("orientationchange", request);
-  };
-}
 
 function backToList() {
   if (disposeDetail() === false) return;
@@ -891,7 +865,9 @@ async function applyPulledMemos(entries, revisions = memoRevisions()) {
   const keys = await sync.pendingKeys();
   for (const id of memoRepository.getProtectedIds()) keys.add("memo:" + id);
   const local = store.loadMemoAll();
-  const keep = local.filter(entry => keys.has("memo:" + entry.id)
+  // Shopping can retain its atomic body before the shared recovery-marker write succeeds.
+  const keep = local.filter(entry => (entry.entry_type === "shopping" && Object.hasOwn(entry, "_shopping_pending"))
+    || keys.has("memo:" + entry.id)
     || sync.revision("memo:" + entry.id) !== (revisions.get(entry.id) || 0)
     || detailSession?.id === entry.id);
   const keepIds = new Set(keep.map(entry => entry.id));

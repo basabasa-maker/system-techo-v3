@@ -95,7 +95,7 @@ const MEMO_HEADERS = [
   "archived",
 ];
 
-const MEMO_ALLOWED_TYPES = ["journal", "note", "read_later"];
+const MEMO_ALLOWED_TYPES = ["journal", "note", "read_later", "shopping"];
 
 // ---- カレンダー定義（basabasa-hq/システム手帳/config/calendar_ids.json 由来、9本） ----
 // 出所: /Users/basabasa/basabasa-hq/システム手帳/config/calendar_ids.json (version:1)
@@ -594,7 +594,7 @@ function pullMemoNotes(limit, offset) {
   return { entries: slice, total: total, limit: lim, offset: off };
 }
 
-// 全文検索（title + body + tags）、entry_typeフィルタ可（all/journal/note/read_later）
+// 全文検索（title + body + tags）、entry_typeフィルタ可（all/journal/note/read_later/shopping）
 function pullMemoSearch(q, entryType) {
   const sheet = getSheet(MEMO_SHEET, MEMO_HEADERS);
   const rows = readAllRows(sheet, MEMO_HEADERS);
@@ -628,7 +628,7 @@ function pullMemoSearch(q, entryType) {
   return { entries: out, total: out.length };
 }
 
-// 指定日の全種別エントリを hour_slot 昇順で返す（Memoタブの時間軸ビュー用）
+// 指定日の従来メモ種別を hour_slot 昇順で返す（時間軸用。買い物JSONは除外）
 function pullMemoDay(dateStr) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) {
     throw new Error("date required (YYYY-MM-DD)");
@@ -642,6 +642,7 @@ function pullMemoDay(dateStr) {
     if (isDeletedTruthy(row.deleted)) continue;
     const type = String(row.entry_type || "");
     if (MEMO_ALLOWED_TYPES.indexOf(type) < 0) continue;
+    if (type === "shopping") continue;
     const dateVal = formatDateCell(row.date, "yyyy-MM-dd");
     if (dateVal !== dateStr) continue;
     out.push(normalizeMemoOut(row));
@@ -725,6 +726,8 @@ function memoInboxWrite(entryId, dateStr) {
     if (entryId) {
       if (String(row.id) === String(entryId)) targets.push({ row: row, idx: i + 2 });
     } else if (dateStr) {
+      // Date-bulk diary export must not turn the shopping document into Markdown.
+      if (type === "shopping") continue;
       const dateVal = formatDateCell(row.date, "yyyy-MM-dd");
       if (dateVal === dateStr) targets.push({ row: row, idx: i + 2 });
     }
@@ -992,7 +995,7 @@ function normalizeMemoOut(row) {
   };
 }
 
-// Memoタブ一覧用：指定日以降の全種別（journal/note/read_later）を返す
+// 全件同期用：指定日以降の全種別（journal/note/read_later/shopping）を返す
 // since が空なら全件。新しい順。
 function pullMemoAll(sinceStr, limit) {
   const sheet = getSheet(MEMO_SHEET, MEMO_HEADERS);
