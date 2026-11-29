@@ -202,7 +202,7 @@ Health入口では、旧無印のstepsを保存せず他3項目は保存、Watch
 
 実Stepsのquery/propertyだけを架空辞書へ置換した8ケースはMacのApple Shortcuts実行器で成功。ここには実Health queryはなく、Source文字列と日時・単位の条件、合算、欠測と0、JSON出力を検証する。実iPhone・本番Healthの成功と混同しない。署名済み公開テンプレートに本人のキーを入れず、本人用全体を書き出さない。
 
-## 買い物リスト（2026-11-29、未公開候補）
+## 買い物リスト（2026-11-29、公開済み）
 
 ```sh
 node --test tests/*.test.mjs tests/*.test.cjs
@@ -211,4 +211,4 @@ PLAYWRIGHT_PATH=/path/to/playwright node tests/shopping.cjs
 PLAYWRIGHT_PATH=/path/to/playwright SHOPPING_ENGINE=webkit node tests/shopping.cjs
 ```
 
-Node185件、買い物GAS8件、買い物UI15ケース×2エンジン。既存メモ編集20ケースと初回タップ27ケースも両エンジンで成功した。`SHOPPING_TEST`はケース名の部分一致、`SHOPPING_ARTIFACT_DIR`は合成画面の保存先を指定する。通常メモ・無関係な設定の保持を全ケースで照合し、本番通信は遮断／合成する。保存成功前の原文削除、markerだけ失敗した後の共有キャッシュ上書き、オフライン再読込、native InputEventのUndo/Redoも対象。仕様・保存形式・未確認範囲は [shopping-list.md](../docs/shopping-list.md)。公開は別途反映する。
+Node185件、買い物GAS8件、買い物UI15ケース×2エンジン。既存メモ編集20ケースと初回タップ27ケースも両エンジンで成功した。`SHOPPING_TEST`はケース名の部分一致、`SHOPPING_ARTIFACT_DIR`は合成画面の保存先を指定する。通常メモ・無関係な設定の保持を全ケースで照合し、本番通信は遮断／合成する。保存成功前の原文削除、markerだけ失敗した後の共有キャッシュ上書き、オフライン再読込、native InputEventのUndo/Redoも対象。仕様・保存形式・未確認範囲は [shopping-list.md](../docs/shopping-list.md)。公開版20261129-130629／GAS29へ反映済み。
