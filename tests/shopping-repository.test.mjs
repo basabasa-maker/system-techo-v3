@@ -115,3 +115,17 @@ test('corrupt shared recovery markers never erase inline protection or change or
  const s=store([note,shop(doc('protected'),{_shopping_pending:'inline'})]);s.values.set(MARKERS,'{');const before=[...s.values];let calls=0;const r=repository(s,()=>calls++);
  assert.throws(()=>r.getProtectedIds());await assert.rejects(r.replay());assert.deepEqual([...s.values],before);assert.equal(calls,0);
 });
+
+test('saveMany commits all reordered metadata in one cache write before enqueue',async()=>{
+ const a=shop(),b=shop(doc('☐ 卵'),{id:'shopping-b'}),s=store([note,a,b]),waiting=deferred();let calls=0;
+ const r=repository(s,()=>{calls++;assert.equal(all(s)[1].sort_order,20);assert.equal(all(s)[2].sort_order,10);return waiting.promise;});
+ const result=r.saveMany([{...a,sort_order:20},{...b,sort_order:10}]);
+ assert.equal(s.writes.filter(([key])=>key===CACHE).length,1);assert.equal(calls,2);assert.deepEqual(all(s)[0],note);assert.equal(all(s)[1].body,a.body);assert.equal(all(s)[2].body,b.body);
+ waiting.resolve();await result;assert.deepEqual([...r.getProtectedIds()],[]);
+});
+test('saveMany quota failure leaves the entire previous list order and bodies unchanged',()=>{
+ const s=store([note,shop(),shop(doc('☐ 卵'),{id:'shopping-b'})]),before=s.getItem(CACHE);let calls=0;const set=s.setItem;
+ s.setItem=(key,value)=>{if(key===CACHE)throw Error('cache quota');set(key,value);};
+ assert.throws(()=>repository(s,()=>calls++).saveMany([{...shop(),sort_order:20},{...shop(doc('☐ 卵'),{id:'shopping-b'}),sort_order:10}]),/cache quota/);
+ assert.equal(s.getItem(CACHE),before);assert.equal(calls,0);
+});

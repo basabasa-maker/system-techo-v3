@@ -61,16 +61,26 @@ export function createShoppingRepository({ storage, queue }) {
       return result;
     });
   }
-  function save(entry) {
-    // Keep this phase synchronous so the UI can retain its text on quota errors.
-    validateEntry(entry);
-    const rows = loadAll(), existing = findById(rows, entry.id);
-    if (existing && existing.entry_type !== 'shopping') throw invalidEntry();
-    const next = { ...existing, ...entry, [PENDING]: newToken() };
-    const updated = existing ? rows.map(row => row === existing ? next : row) : [...rows, next];
-    // One atomic setItem stores active text, archive and recovery identity.
+  function saveMany(entries) {
+    if (!Array.isArray(entries)) throw invalidEntry();
+    if (!entries.length) return Promise.resolve([]);
+    const rows = loadAll(), updates = new Map();
+    for (const entry of entries) {
+      validateEntry(entry);
+      if (updates.has(entry.id)) throw invalidEntry();
+      const existing = findById(rows, entry.id);
+      if (existing && existing.entry_type !== 'shopping') throw invalidEntry();
+      updates.set(entry.id, { ...existing, ...entry, [PENDING]: newToken() });
+    }
+    const updated = rows.map(row => updates.get(row?.id) || row);
+    for (const next of updates.values()) if (!findById(rows, next.id)) updated.push(next);
+    // All local order changes succeed together before any enqueue is attempted.
     storage.setItem(LS_KEY_MEMO_ALL, JSON.stringify(updated));
-    return enqueue(next);
+    return Promise.all([...updates.values()].map(enqueue));
+  }
+  function save(entry) {
+    // Validation/cache-write failures remain synchronous for the editor.
+    return saveMany([entry]).then(results => results[0]);
   }
   async function replay() {
     const snapshot = pendingEntries(loadAll());
@@ -90,5 +100,5 @@ export function createShoppingRepository({ storage, queue }) {
     for (const id of memo.getProtectedIds()) ids.add(id);
     return ids;
   }
-  return { loadAll, save, replay, getProtectedIds };
+  return { loadAll, save, saveMany, replay, getProtectedIds };
 }

@@ -12,6 +12,8 @@ const EDGE_PX = 70;
 const SCROLL_STEP = 10;
 
 export function enableLongPressReorder(listEl, opts) {
+  const controller = new AbortController();
+  const listen = (target, name, handler, options = {}) => target.addEventListener(name, handler, { ...options, signal: controller.signal });
   const itemSelector = opts.itemSelector;
   const onReorder = opts.onReorder;
   const ignoreSelector = opts.ignoreSelector || "";
@@ -41,13 +43,18 @@ export function enableLongPressReorder(listEl, opts) {
     if (item) item.classList.remove("reorder-placeholder");
     listEl.classList.remove("reorder-active");
     item = null;
+    const wasDragging = dragging;
     dragging = false;
+    originalOrder = null;
+    if (wasDragging) opts.onDragEnd?.();
+    opts.onInteractionEnd?.();
   }
 
   function begin(el) {
     item = el;
-    if (horizontal) originalOrder = Array.from(listEl.children);
+    if (horizontal || opts.restoreOnCancel) originalOrder = Array.from(listEl.children);
     dragging = true;
+    opts.onDragStart?.();
     const rect = el.getBoundingClientRect();
     grabOffset = horizontal ? startX - rect.left : startY - rect.top;
     ghost = el.cloneNode(true);
@@ -147,6 +154,7 @@ export function enableLongPressReorder(listEl, opts) {
     lastPos = pos(x, y);
     clearTimeout(timer);
     timer = setTimeout(() => begin(el), HOLD_MS);
+    opts.onInteractionStart?.();
     return true;
   }
 
@@ -158,17 +166,18 @@ export function enableLongPressReorder(listEl, opts) {
   }
 
   // ---- タッチ ----
-  listEl.addEventListener(
+  listen(listEl,
     "touchstart",
     (e) => {
-      if (e.touches.length !== 1) return;
+      if (e.touches.length !== 1) { if (opts.restoreOnCancel) cancel(); return; }
       down(e, e.touches[0].clientX, e.touches[0].clientY);
     },
     { passive: true },
   );
-  listEl.addEventListener(
+  listen(listEl,
     "touchmove",
     (e) => {
+      if (opts.restoreOnCancel && e.touches.length !== 1) { cancel(); return; }
       const t = e.touches[0];
       if (dragging) {
         e.preventDefault(); // 持ち上げ中は画面スクロールさせない
@@ -176,49 +185,49 @@ export function enableLongPressReorder(listEl, opts) {
         return;
       }
       if (timer && movedTooFar(t.clientX, t.clientY)) {
-        clearTimeout(timer);
-        timer = null;
+        cleanup();
       }
     },
     { passive: false },
   );
-  listEl.addEventListener("touchend", finish);
-  listEl.addEventListener("touchcancel", () => {
-    if (horizontal && dragging && originalOrder) for (const node of originalOrder) listEl.appendChild(node);
-    originalOrder = null;
+  listen(listEl,"touchend", finish);
+  function cancel() {
+    if (dragging && originalOrder) for (const node of originalOrder) listEl.appendChild(node);
+    if (dragging) lastDragEnd = Date.now();
     cleanup();
-  });
+  }
+  listen(listEl, "touchcancel", cancel);
+  listen(window, "keydown", event => { if (event.key === "Escape") cancel(); });
   // 長押し後の文字選択・メニューを出さない（iPhoneは長押しで文字選択が始まるため、
   // 押している間は選択の開始そのものを止める）
-  listEl.addEventListener("contextmenu", (e) => {
+  listen(listEl,"contextmenu", (e) => {
     if (dragging || timer) e.preventDefault();
   });
-  listEl.addEventListener("selectstart", (e) => {
+  listen(listEl,"selectstart", (e) => {
     if (dragging || timer) e.preventDefault();
   });
 
   // ---- マウス（PCでの確認用） ----
-  listEl.addEventListener("mousedown", (e) => {
+  listen(listEl,"mousedown", (e) => {
     if (e.button !== 0) return;
     down(e, e.clientX, e.clientY);
   });
-  window.addEventListener("mousemove", (e) => {
+  listen(window,"mousemove", (e) => {
     if (dragging) {
       move(pos(e.clientX, e.clientY));
       return;
     }
     if (timer && movedTooFar(e.clientX, e.clientY)) {
-      clearTimeout(timer);
-      timer = null;
+      cleanup();
     }
   });
-  window.addEventListener("mouseup", () => {
+  listen(window,"mouseup", () => {
     if (dragging) finish();
     else {
-      clearTimeout(timer);
-      timer = null;
+      cleanup();
     }
   });
+  return () => { cancel(); controller.abort(); };
 }
 
 // 並べ替えを終えた直後（0.4秒以内）に起きる「タップ」を無視するための判定

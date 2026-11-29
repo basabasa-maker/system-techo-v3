@@ -1,5 +1,5 @@
 {
-  "build": "20261129-130629",
+  "build": "20261129-133857",
   "assets": [
     {
       "path": "css/goals.css",
@@ -31,7 +31,7 @@
     },
     {
       "path": "css/shopping.css",
-      "sha256": "faf5686c8c581f1db7dd855fcf4facfa38a594ef32619a44de5c5b6577395636"
+      "sha256": "60b13c74f712e048f374601d5d6ceb740df87e2afe74b00e1b4e4929aa45af47"
     },
     {
       "path": "css/style.css",
@@ -63,7 +63,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "1b87c1d5b62c7e9e9f2c0edf54d19aed6e3846234d6e240d7fba02db82e1aa37"
+      "sha256": "df1225b033ff5b1f3d53ae0952e68e221a366c5d693179ff27f5f3f3e24af1c3"
     },
     {
       "path": "js/app.js",
@@ -175,7 +175,7 @@
     },
     {
       "path": "js/memo.js",
-      "sha256": "102f5336f074c107a6f6adbebf26931270101fe45b713392bf91e07a73cc7552"
+      "sha256": "37b007b1ece690c8eb42d127e255e0a89e2fa8c2f7d26feca8258fd9a22b6416"
     },
     {
       "path": "js/outbox.js",
@@ -183,7 +183,7 @@
     },
     {
       "path": "js/reorder.js",
-      "sha256": "4a33cbf2195da64723303b8cdfc57112c5ca3e8d1560a728440341b9b3f5307b"
+      "sha256": "da41fdfb1633a20efde1ec9239b5e7a4a918f61451a06c92caa27dcb414aeb1e"
     },
     {
       "path": "js/settings/safety.js",
@@ -202,12 +202,24 @@
       "sha256": "e72c4baf3d8636a9bb49762f23e5f522e5a25851bce401f4be0b4135dbe6fdca"
     },
     {
+      "path": "js/shopping/move-dialog.js",
+      "sha256": "520e03887103ced43ca10f65c121da1dbec76015b00273b23658b46e8d40f0b7"
+    },
+    {
       "path": "js/shopping/repository.js",
-      "sha256": "c5cd0869c7d960334a20a3b474bcadb421e60139e4638e8afb4f0da905df7e5e"
+      "sha256": "f99bc81a9b61920898ea65df0b94ef21417df190d96566a7fce365b8a6d35de9"
+    },
+    {
+      "path": "js/shopping/transfer-repository.js",
+      "sha256": "97f0e30f9a68e2509945533413a9f22332e5a519aba518025f259539e2a5037e"
+    },
+    {
+      "path": "js/shopping/transfer.js",
+      "sha256": "45680f2307a66ca18cc61ecb0c81b95a3aeef0ed711ee5ef61e743a357afe233"
     },
     {
       "path": "js/shopping.js",
-      "sha256": "66f7364cd7e3feaed92107805bf76b395deb33d99c47487ceb509d962aeb84c8"
+      "sha256": "aac6e2b1892a120c67450391f787bd9ed157b83e3094c3c77388783ea4937f12"
     },
     {
       "path": "js/store.js",
@@ -263,7 +275,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "6acd6b29b7c5752a4757fc851075219836f1db4e0ed82952b63f3f9b50fdf348"
+      "sha256": "64daf4ef27a66c63e61bf1cda23737e6562142fc70e193e27f1d7e7d325d08e3"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

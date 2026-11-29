@@ -15,6 +15,7 @@ import { createMemoDocument } from "./memo/document.js";
 import { createMemoEditor } from "./memo/editor.js";
 import { bindMemoViewport } from "./memo/viewport.js";
 import { createMemoRepository } from "./memo/repository.js";
+import { readShoppingTransferProtectedIds } from "./shopping/transfer-repository.js";
 import { uploadFile, loadAttachment } from "./memo/attachments.js";
 import * as store from "./store.js";
 import * as gas from "./gas-client.js";
@@ -863,7 +864,7 @@ function memoRevisions() {
 
 async function applyPulledMemos(entries, revisions = memoRevisions()) {
   const keys = await sync.pendingKeys();
-  for (const id of memoRepository.getProtectedIds()) keys.add("memo:" + id);
+  for (const id of [...memoRepository.getProtectedIds(), ...readShoppingTransferProtectedIds(localStorage)]) keys.add("memo:" + id);
   const local = store.loadMemoAll();
   // Shopping can retain its atomic body before the shared recovery-marker write succeeds.
   const keep = local.filter(entry => (entry.entry_type === "shopping" && Object.hasOwn(entry, "_shopping_pending"))
