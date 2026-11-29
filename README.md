@@ -18,3 +18,5 @@ HTML / CSS / ES modules で動き、ビルド処理やフロントエンドフ�
 ローカルの構造整理と本番公開は別工程です。公開承認を受けるまでは push・GAS 反映・デプロイを行いません。動作確認は本番の GAS に接続せず、[試験手順](tests/README.md)を使います。
 
 - [Web版の設定・安全なアプリ更新とプライバシー説明](docs/app-settings.md)
+- [アプリ番号の正本と全アプリ共通ルールへの参照](docs/app-versioning.md)
+- [変更履歴](CHANGELOG.md)

@@ -1,4 +1,5 @@
 // PWA code updates only. This module never clears caches or stored records.
+import { isValidAppVersion, compareAppVersions } from "../app-version.js";
 const BUILD_PATTERN = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/;
 const MAX_ASSETS = 128;
 const MAX_ASSET_BYTES = 32 * 1024 * 1024;
@@ -32,6 +33,8 @@ function releaseDescriptor(value) {
   if (!value || typeof value !== 'object' || !validBuild(value.build)
       || !Array.isArray(value.assets) || value.assets.length < REQUIRED_ASSETS.length
       || value.assets.length > MAX_ASSETS) throw invalidRelease();
+  const hasVersion = Object.hasOwn(value, 'version');
+  if (hasVersion && !isValidAppVersion(value.version)) throw invalidRelease();
   const seen = new Set();
   const assets = value.assets.map(item => {
     if (!item || typeof item.path !== 'string' || item.path.length > 240
@@ -43,18 +46,23 @@ function releaseDescriptor(value) {
     return Object.freeze({ path: item.path, sha256: item.sha256.toLowerCase() });
   });
   if (REQUIRED_ASSETS.some(path => !seen.has(path))) throw invalidRelease();
-  return { build: value.build, assets: Object.freeze(assets) };
+  return { build: value.build, ...(hasVersion ? { version: value.version } : {}), assets: Object.freeze(assets) };
 }
 
-function indexBuild(html) {
-  const builds = [];
+function indexMetaValues(html, name) {
+  const values = [];
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     const attributes = {};
     for (const match of tag.matchAll(/\s(name|content)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
       attributes[match[1].toLowerCase()] = match[2] ?? match[3];
     }
-    if (attributes.name === 'app-build') builds.push(attributes.content);
+    if (attributes.name === name) values.push(attributes.content);
   }
+  return values;
+}
+
+function indexBuild(html) {
+  const builds = indexMetaValues(html, 'app-build');
   return builds.length === 1 ? builds[0] : null;
 }
 
@@ -91,6 +99,10 @@ export function createAppUpdater(options = {}) {
   const currentBuild = options.currentBuild;
   if (!validBuild(currentBuild)) {
     throw new AppUpdateError('INVALID_CURRENT_BUILD', '現在のアプリの版を確認できません。更新せずに停止しました。');
+  }
+  const currentVersion = options.currentVersion;
+  if (currentVersion !== undefined && !isValidAppVersion(currentVersion)) {
+    throw new AppUpdateError('INVALID_CURRENT_VERSION', '現在のアプリ版が正しくありません。更新せずに停止しました。');
   }
   const base = new URL('.', options.baseUrl || globalThis.document?.baseURI || globalThis.location?.href);
   if (!['https:', 'http:'].includes(base.protocol)) throw invalidRelease();
@@ -137,7 +149,12 @@ export function createAppUpdater(options = {}) {
     if (descriptor.build < currentBuild) {
       throw new AppUpdateError('OLDER_BUILD', '配信先の版が現在のアプリより古いため、更新せずに停止しました。');
     }
-    return Object.freeze({ status: descriptor.build === currentBuild ? 'current' : 'available', currentBuild, ...descriptor });
+    if (currentVersion !== undefined && descriptor.version !== undefined
+        && compareAppVersions(descriptor.version, currentVersion) < 0) {
+      throw new AppUpdateError('OLDER_VERSION', '配信先のアプリ版が現在より古いため、更新せずに停止しました。');
+    }
+    return Object.freeze({ status: descriptor.build === currentBuild ? 'current' : 'available', currentBuild,
+      ...(currentVersion !== undefined ? { currentVersion } : {}), ...descriptor });
   }
 
   async function guard(phase, build) {
@@ -161,8 +178,16 @@ export function createAppUpdater(options = {}) {
       if (hash !== asset.sha256) {
         throw new AppUpdateError('ASSET_MISMATCH', '更新ファイルがまだ揃っていません。少し待ってから再試行してください。');
       }
-      if (asset.path === 'index.html' && indexBuild(new TextDecoder().decode(bytes)) !== release.build) {
-        throw new AppUpdateError('INDEX_BUILD_MISMATCH', '画面と配信情報の版が一致しないため、更新を停止しました。');
+      if (asset.path === 'index.html') {
+        const html = new TextDecoder().decode(bytes);
+        if (indexBuild(html) !== release.build) {
+          throw new AppUpdateError('INDEX_BUILD_MISMATCH', '画面と配信情報の版が一致しないため、更新を停止しました。');
+        }
+        const versions = indexMetaValues(html, 'app-version');
+        if (release.version !== undefined && versions.length > 0
+            && (versions.length !== 1 || !isValidAppVersion(versions[0]) || versions[0] !== release.version)) {
+          throw new AppUpdateError('INDEX_VERSION_MISMATCH', '画面と配信情報のアプリ版が一致しないため、更新を停止しました。');
+        }
       }
       onProgress({ stage: 'verifying', build: release.build, completed: ++completed, total: release.assets.length });
     }
@@ -196,7 +221,9 @@ export function createAppUpdater(options = {}) {
     await guard('before-reload', release.build);
     onProgress({ stage: 'reloading', build: release.build });
     await reload();
-    return { status: 'reloading', currentBuild, build: release.build, serviceWorkerVerified };
+    return { status: 'reloading', currentBuild, build: release.build, serviceWorkerVerified,
+      ...(currentVersion !== undefined ? { currentVersion } : {}),
+      ...(release.version !== undefined ? { version: release.version } : {}) };
   }
 
   function apply() {

@@ -5,20 +5,47 @@ const root=process.env.APP_ROOT||path.resolve(__dirname,'..');
 const BUILDS=['20270101-010101','20270101-010102','20270101-010103'];
 // Optional one-case migration check reads the actual previous worker from local Git.
 const legacyMode=process.env.UPDATE_SW_LEGACY==='1';
+const semverMigrationMode=process.env.UPDATE_SW_SEMVER_MIGRATION==='1';
+assert(!(legacyMode&&semverMigrationMode),'Select UPDATE_SW_LEGACY or UPDATE_SW_SEMVER_MIGRATION, not both');
+const BASELINE_COMMIT='ae6fb906eb94785ec35424ffd30ff9b1c9c42447';
+const VERSIONS=semverMigrationMode?[null,'1.0.0','1.0.1']:['1.0.0','1.0.1','1.0.2'];
+const gitFile=name=>require('node:child_process').execFileSync('git',['show',BASELINE_COMMIT+':'+name],{cwd:root,maxBuffer:64*1024*1024});
 const legacyWorker=legacyMode?require('node:child_process').execFileSync('git',['show','d186547:sw.js'],{cwd:root,encoding:'utf8'}):null;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const mime=name=>({'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.zip':'application/zip'})[path.extname(name)]||'application/octet-stream';
-function snapshot(build,useLegacyWorker=false){
- const names=JSON.parse(fs.readFileSync(path.join(root,'version.json'),'utf8')).assets.map(asset=>asset.path);
- const files=new Map(names.map(name=>[name,fs.readFileSync(path.join(root,name))]));
- files.set('index.html',Buffer.from(files.get('index.html').toString().replace(/\d{8}-\d{6}/g,build)));
- files.set('sw.js',Buffer.from((useLegacyWorker?legacyWorker:files.get('sw.js').toString()).replace(/const BUILD_VERSION = "[^"]+"/,'const BUILD_VERSION = "'+build+'"')));
- const descriptor={build,assets:[...files].map(([name,bytes])=>({path:name,sha256:sha(bytes)}))};
+function snapshot(build,index){
+ const historical=semverMigrationMode&&index===0;
+ // Pin the entire published A, including its settings updater and imported JS.
+ // Combining an old worker with today's JS would not test migration from old code.
+ const original=JSON.parse(historical?gitFile('version.json').toString():fs.readFileSync(path.join(root,'version.json'),'utf8'));
+ const names=original.assets.map(asset=>asset.path);
+ const files=new Map(names.map(name=>[name,historical?gitFile(name):fs.readFileSync(path.join(root,name))]));
+ let html=files.get('index.html').toString().replace(/\d{8}-\d{6}/g,build);
+ const version=VERSIONS[index];
+ if(version){
+  const tag='<meta name="app-version" content="'+version+'" />';
+  if(/<meta name="app-version" content="[^"]*"[^>]*>/.test(html))html=html.replace(/<meta name="app-version" content="[^"]*"[^>]*>/,tag);
+  else html=html.replace('<meta name="app-build"',tag+'\n    <meta name="app-build"');
+  files.set('app-release.json',Buffer.from(JSON.stringify({version})+'\n'));
+ }else{
+  assert.equal(original.version,undefined,'fixed published A has no semantic descriptor version');
+  assert(!html.includes('name="app-version"'),'fixed published A has no semantic page version');
+  assert(!files.has('app-release.json'),'fixed published A has no semantic release metadata');
+ }
+ files.set('index.html',Buffer.from(html));
+ files.set('sw.js',Buffer.from((legacyMode&&index===0?legacyWorker:files.get('sw.js').toString()).replace(/const BUILD_VERSION = "[^"]+"/,'const BUILD_VERSION = "'+build+'"')));
+ const descriptor={...(version?{version}:{}),build,assets:[...files].map(([name,bytes])=>({path:name,sha256:sha(bytes)}))};
  files.set('version.json',Buffer.from(JSON.stringify(descriptor)));
- return {build,files};
+ if(version){
+  assert.equal(JSON.parse(files.get('app-release.json')).version,descriptor.version);
+  assert(html.includes('name="app-version" content="'+version+'"'));
+  assert(descriptor.assets.some(asset=>asset.path==='app-release.json'),'release metadata is hash verified');
+ }
+ for(const asset of descriptor.assets)assert.equal(sha(files.get(asset.path)),asset.sha256,asset.path+' fixture hash');
+ return {build,version,files};
 }
-const releases=BUILDS.map((build,index)=>snapshot(build,legacyMode&&index===0));let live=0,corrupt=false,base,browser,context,page;
+const releases=BUILDS.map(snapshot);let live=0,corrupt=false,base,browser,context,page;
 const requests=[];
 const server=http.createServer((request,response)=>{
  const url=new URL(request.url,'http://localhost'),name=decodeURIComponent(url.pathname).replace(/^\/system-techo-v3\//,'/').replace(/^\//,'')||'index.html';
@@ -33,6 +60,7 @@ async function activeBuild(){return page.evaluate(async()=>{
  const registration=await navigator.serviceWorker.getRegistration();if(!registration?.active)return null;
  return new Promise(resolve=>{const channel=new MessageChannel(),timer=setTimeout(()=>resolve(null),500);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.build);};registration.active.postMessage({type:'GET_BUILD_VERSION'},[channel.port2]);});
 });}
+async function publicVersion(){return page.evaluate(()=>document.querySelector('meta[name="app-version"]')?.content??null);}
 async function preservation(){return page.evaluate(async()=>{
  const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('sth_v3',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
  const outbox=await new Promise((resolve,reject)=>{const request=db.transaction('outbox','readonly').objectStore('outbox').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -74,14 +102,19 @@ async function preservation(){return page.evaluate(async()=>{
   const cache=await caches.open('sth-att');await cache.put('/_att/synthetic-preserve',new Response('synthetic attachment bytes'));
   const {listAll}=await import('/js/outbox.js');await listAll();
  });
+ assert.equal(await publicVersion(),VERSIONS[0],'release A exposes only its actual public version');
  const before=await preservation();assert.equal(before.dbVersion,1);assert.deepEqual(before.outbox,[]);assert.equal(before.weight,'61.5');
- console.log(legacyMode?'SETUP legacy d186547 worker controls release A without build-query support':'PASS release A installs verified static cache and preserves synthetic record stores');
+ console.log(legacyMode?'SETUP legacy d186547 worker controls release A without build-query support':semverMigrationMode?'PASS fixed published date-version A installs its original index, settings updater and worker':'PASS semver '+VERSIONS[0]+' installs verified static cache and preserves synthetic record stores');
  let reloads=0;page.on('framenavigated',frame=>{if(frame===page.mainFrame())reloads++;});
  live=1;
  await page.locator('#btn-settings').click();await page.locator('#settings-apply-update').click();
  await until(()=>page.evaluate(()=>document.querySelector('meta[name="app-build"]')?.content==='20270101-010102'),'settings upgrades to release B through actual Service Worker',40000);
  await page.locator('[data-id="weight"] input').waitFor();assert.equal(await activeBuild(),BUILDS[1]);assert.equal(reloads,1,'upgrade reloads same window exactly once');
- assert.deepEqual(await preservation(),before,'records, settings, attachment bytes and outbox schema survive upgrade');
+ assert.equal(await publicVersion(),VERSIONS[1],'settings update installs the new semantic page version');
+ assert.deepEqual(await preservation(),before,'records, settings, attachment bytes and outbox schema survive semver upgrade');
+ await page.locator('#btn-settings').click();
+ assert.equal(await page.locator('#settings-current-build').innerText(),VERSIONS[1],'new settings displays the semantic release version');
+ await page.locator('#settings-close').click();
  console.log('PASS settings update verifies assets and actual worker build, then reloads once into B');
  if(legacyMode){
   assert.equal(apiPosts.length,0,'legacy migration never POSTs records or reads Health');assert.deepEqual(errors,[]);
@@ -94,7 +127,7 @@ async function preservation(){return page.evaluate(async()=>{
  await page.evaluate(async()=>{await (await import('/js/outbox.js')).enqueue({type:'future_operation',payload:{id:'keep',unknown:[0,false]}});});
  const queued=await preservation();assert.equal(queued.outbox.length,1);
  await context.setOffline(true);await page.reload();await page.locator('[data-id="weight"] input').waitFor();
- assert.equal(await page.locator('meta[name="app-build"]').getAttribute('content'),BUILDS[1]);assert.deepEqual(await preservation(),queued,'offline boot retains queued unknown operation and attachment bytes');
+ assert.equal(await page.locator('meta[name="app-build"]').getAttribute('content'),BUILDS[1]);assert.equal(await publicVersion(),VERSIONS[1],'verified semantic version survives offline boot');assert.deepEqual(await preservation(),queued,'offline boot retains queued unknown operation and attachment bytes');
  console.log('PASS verified B boots offline with records, unknown outbox row and attachment cache intact');
  await context.setOffline(false);live=2;corrupt=true;
  const failed=await page.evaluate(async()=>{
@@ -107,11 +140,11 @@ async function preservation(){return page.evaluate(async()=>{
  assert(['redundant','update-rejected'].includes(failed.outcome),'corrupt C install is rejected: '+failed.outcome);
  assert.equal(await activeBuild(),BUILDS[1]);assert(failed.cacheNames.includes('system-techo-v3-'+BUILDS[1]));assert(!failed.cacheNames.includes('system-techo-v3-'+BUILDS[2]));assert(failed.cacheNames.includes('sth-att'));
  await context.setOffline(true);await page.reload();await page.locator('[data-id="weight"] input').waitFor();
- assert.equal(await page.locator('meta[name="app-build"]').getAttribute('content'),BUILDS[1]);assert.deepEqual(await preservation(),queued);
+ assert.equal(await page.locator('meta[name="app-build"]').getAttribute('content'),BUILDS[1]);assert.equal(await publicVersion(),VERSIONS[1],'corrupt higher semantic release cannot replace the verified version');assert.deepEqual(await preservation(),queued);
  console.log('PASS corrupt C install cannot replace B; B remains bootable offline without record loss');
  assert.equal(apiPosts.length,0,'no application-record POST or Health operation occurs');assert.deepEqual(errors,[]);
  if(process.env.UPDATE_SW_SCREENSHOT){fs.mkdirSync(path.dirname(process.env.UPDATE_SW_SCREENSHOT),{recursive:true});await page.screenshot({path:process.env.UPDATE_SW_SCREENSHOT});}
- const report={passed:4,builds:BUILDS,reloadsBeforeOffline:1,failedInstall:failed.outcome,productionApiCalls:0,healthCalls:0,unknownOutboxPreserved:true,attachmentCachePreserved:true,apiPosts:apiPosts.length,staticRequests:requests.length};
+ const report={passed:4,mode:semverMigrationMode?'date-to-semver':'semver',versions:VERSIONS,...(semverMigrationMode?{baselineCommit:BASELINE_COMMIT,baselineUpdaterSHA256:sha(releases[0].files.get('js/settings/updater.js'))}:{}),builds:BUILDS,reloadsBeforeOffline:1,failedInstall:failed.outcome,productionApiCalls:0,healthCalls:0,unknownOutboxPreserved:true,attachmentCachePreserved:true,apiPosts:apiPosts.length,staticRequests:requests.length};
  if(process.env.UPDATE_SW_REPORT){fs.mkdirSync(path.dirname(process.env.UPDATE_SW_REPORT),{recursive:true});fs.writeFileSync(process.env.UPDATE_SW_REPORT,JSON.stringify(report,null,2)+'\n');}
  console.log('Real Service Worker update checks: 4 passed');
  await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));

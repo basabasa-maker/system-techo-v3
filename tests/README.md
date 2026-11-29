@@ -216,3 +216,15 @@ Node185件、買い物GAS8件、買い物UI15ケース×2エンジン。既存�
 ### リスト自体の長押し並べ替え・品目の別リスト移動（2026-11-29、公開済み）
 
 `shopping.cjs`は33ケース。450ms長押し、取消／画面離脱、検索中の並び保持、一括キャッシュ書込失敗、長押し中の背景取得、移動先確認後の元更新、通信断、再読込後の再開、複数／同名品、二重ダイアログ防止を含む。Node221件には移動モデル14件・移動repository20件・shopping repository16件を含む。通常メモ20×2、Goals16、実SW4も成功。公開版20261129-133857へ反映済み。GAS変更はなく公開版29を維持。
+
+## 全アプリ共通の意味版・1.0.0移行（2026-11-29、未公開候補）
+
+```sh
+node --test tests/*.test.mjs tests/*.test.cjs
+python3 tests/app-release.test.py
+PLAYWRIGHT_PATH=/path/to/playwright node tests/app-settings.cjs
+PLAYWRIGHT_PATH=/path/to/playwright node tests/app-update-service-worker.cjs
+UPDATE_SW_SEMVER_MIGRATION=1 PLAYWRIGHT_PATH=/path/to/playwright node tests/app-update-service-worker.cjs
+```
+
+Node229件、生成8件、設定19件、実SW4×2件が成功。移行モードは固定した公開日付版の全70資産・index・JS・SWをGitから読み、現候補の1.0.0へ更新する。旧workerだけを新JSと組み合わせたものではない。記録・写真・連携設定・未知のoutbox保持、破損更新拒否とオフライン起動を検証する。既存UPDATE_SW_LEGACY=1は古いworker向けの別モードとして残す。物理iPhoneや本番利用者の記録は扱わない。[採番正本・移行仕様・公開状態](../docs/app-versioning.md)。

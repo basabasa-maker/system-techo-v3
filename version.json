@@ -1,6 +1,11 @@
 {
-  "build": "20261129-133857",
+  "version": "1.0.0",
+  "build": "20261129-140335",
   "assets": [
+    {
+      "path": "app-release.json",
+      "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb"
+    },
     {
       "path": "css/goals.css",
       "sha256": "f87b2a1b1dbd4ca810af50b40812de0ccce2aa4cf43210b193f09e2006978118"
@@ -63,7 +68,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "df1225b033ff5b1f3d53ae0952e68e221a366c5d693179ff27f5f3f3e24af1c3"
+      "sha256": "ccb637930015a7a3ad44de75c0cb15b0ef1ef2e825655d84af539b1fab4afbe0"
+    },
+    {
+      "path": "js/app-version.js",
+      "sha256": "364095019c0059d23ae456ce1333989f9082dd937e641cedc13483cb3db8714d"
     },
     {
       "path": "js/app.js",
@@ -191,11 +200,11 @@
     },
     {
       "path": "js/settings/ui.js",
-      "sha256": "1880dbde2752c3d56ddc56c61594120615c4481b3784610fe53a5bd969017d8a"
+      "sha256": "2d3fb4e5d2d622b04f9fc8d1909877e049988f6d0c9341621ba9cebd2135e1ef"
     },
     {
       "path": "js/settings/updater.js",
-      "sha256": "a9a98b975025a30d2bc2a84d79c1a74ff00ddb0331ff52133ca22a4d3130e395"
+      "sha256": "6408414e838a64c96cfe4e6067f429a4c1e4ce9e4e162849b3dd44cf60c8e83d"
     },
     {
       "path": "js/shopping/document.js",
@@ -275,7 +284,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "64daf4ef27a66c63e61bf1cda23737e6562142fc70e193e27f1d7e7d325d08e3"
+      "sha256": "8db423b207039b6bcb741e8cb34b1d923bd06e36acb53f1a90a8920d62105f93"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

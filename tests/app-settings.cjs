@@ -98,6 +98,16 @@ async function scenario(name,fn){
   assert.equal(await page.locator('#settings-health-received-release').innerText(),'1.0.0（通信規約 1）');
   assert.equal(posts.filter(p=>p.type==='health_bridge_read').length,0);assert.deepEqual(values,initialValues);
  });
+ await scenario('application version uses semantic numbering instead of a date build',async({page,posts,values})=>{
+  await openSettings(page);
+  assert.equal(await page.locator('#settings-current-build').innerText(),'1.0.0');
+  assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),'1.0.0');
+  assert.match(await page.locator('meta[name="app-build"]').getAttribute('content'),/^\d{8}-\d{6}$/);
+  assert.equal(await page.locator('#settings-health-release').innerText(),'1.0.1','Shortcut component release stays independent');
+  assert.equal(posts.length,0);assert.deepEqual(values,initialValues);
+  await page.locator('#settings-update-title').scrollIntoViewIfNeeded();
+  if(process.env.APP_VERSION_SCREENSHOT)await page.screenshot({path:process.env.APP_VERSION_SCREENSHOT});
+ });
  await scenario('background colors live in settings and header actions keep a compact touch gap',async({page,posts,values})=>{
   assert.equal(await page.locator('#app-header #btn-theme').count(),0,'color control moved out of header');
   assert.equal(await page.locator('#app-header button').count(),2,'header keeps settings and data refresh');

@@ -1,4 +1,5 @@
 import { createAppUpdater } from './updater.js';
+import { isValidAppVersion } from '../app-version.js';
 import { createUpdateSafety } from './safety.js';
 import { THEMES, currentThemeId, selectTheme } from '../theme.js';
 import { getBackupStatus, backupAdminUrl, backupTimeLabel } from '../backup/client.js';
@@ -9,6 +10,10 @@ import { getHealthSyncView, cancelHealthSync, resumeHealthAfterSettings, HEALTH_
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function currentAppBuild() {
   return document.querySelector('meta[name="app-build"]')?.content || '';
+}
+export function currentAppVersion() {
+  const version=document.querySelector('meta[name="app-version"]')?.content;
+  return isValidAppVersion(version) ? version : '';
 }
 
 export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, updaterOptions = {} } = {}) {
@@ -33,7 +38,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
       </section>
       <section class="settings-section" aria-labelledby="settings-update-title">
         <h2 id="settings-update-title">アプリの更新</h2>
-        <dl class="settings-facts"><div><dt>現在のバージョン</dt><dd id="settings-current-build">${escapeHtml(currentAppBuild() || '確認できません')}</dd></div></dl>
+        <dl class="settings-facts"><div><dt>現在のバージョン</dt><dd id="settings-current-build">${escapeHtml(currentAppVersion() || '確認できません')}</dd></div></dl>
         <p>公開されている最新版を確認し、この画面で適用します。記録・連携設定・写真は保持します。</p>
         <button type="button" class="btn-primary settings-update-button" id="settings-apply-update">アプリを最新版に更新</button>
         <p id="settings-update-status" class="settings-update-status" role="status" aria-live="polite">未送信の記録や処理中の操作がある場合は、更新を止めてお知らせします。</p>
@@ -169,7 +174,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
     setBusy(true);
     try {
       const prepare = createUpdateSafety();
-      const updater = createAppUpdater({currentBuild:currentAppBuild(),baseUrl:document.baseURI,
+      const updater = createAppUpdater({currentBuild:currentAppBuild(),currentVersion:currentAppVersion()||undefined,baseUrl:document.baseURI,
         reload:()=>window.location.reload(), ...updaterOptions, beforeApply:prepare,
         onProgress:progress});
       const result = await updater.apply();
