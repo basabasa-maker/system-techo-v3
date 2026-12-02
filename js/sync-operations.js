@@ -4,6 +4,8 @@
 export function keyOf(op) {
   const p = op.payload || {};
   switch (op.type) {
+    case "ink_upsert":
+      return "ink:" + (p.id || p.document?.id);
     case "task_upsert":
       return "task:" + p.id;
     case "task_delete":

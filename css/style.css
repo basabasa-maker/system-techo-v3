@@ -6,6 +6,10 @@
 /* ---------- 背景色テーマ ----------
  * 既定（紺）は従来と同じ色。テーマは data-theme で切り替える */
 :root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
   --bg: #1e3a5f;
   --bg-deep: #1a3556;
   --surface: #25436c;
@@ -168,7 +172,7 @@ textarea {
 
 #app-header {
   flex: 0 0 auto;
-  padding-top: calc(env(safe-area-inset-top) + 10px);
+  padding-top: calc(var(--app-safe-top) + 10px);
   padding-bottom: 10px;
   padding-left: 16px;
   padding-right: 16px;
@@ -484,8 +488,8 @@ textarea {
 
 .fab {
   position: fixed;
-  right: 18px;
-  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  right: calc(var(--app-safe-right) + 18px);
+  bottom: calc(var(--app-safe-bottom) + 20px);
   width: 56px;
   height: 56px;
   border-radius: 28px;
@@ -1092,7 +1096,7 @@ textarea {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--app-safe-bottom);
 }
 
 .modal header {
@@ -1171,7 +1175,7 @@ textarea {
 /* トーストはタブバーをブロックしないよう最上部（safe-area直下）に配置 */
 #toast-root {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 4px);
+  top: calc(var(--app-safe-top) + 4px);
   left: 0;
   right: 0;
   display: flex;
@@ -1719,7 +1723,7 @@ input.habit-value {
 }
 .memo-backdrop {
   align-items: flex-start;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--app-safe-top);
 }
 /* 画面いっぱいに表示する（キーボードが出たら残りの高さに合わせる） */
 .memo-backdrop {
@@ -1733,7 +1737,7 @@ input.habit-value {
   max-height: none;
   border-radius: 0;
   border-top: 5px solid var(--paper-orange);
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--app-safe-top);
   padding-bottom: 0;
 }
 .memo-backdrop .memo-modal-body {
@@ -2136,3 +2140,14 @@ textarea {
 .memo-detail-footer button {
   flex: 1 1 0;
 }
+
+/* The OS can resize a window, rotate it, or present it on the outer display.
+ * Keep controls inside all four safe areas without identifying the device. */
+#app-shell { left: var(--app-safe-left); right: var(--app-safe-right); min-width: 0; }
+#scroll-container { min-width: 0; min-height: 0; }
+.memo-detail { left: var(--app-safe-left); right: var(--app-safe-right); }
+.modal-backdrop { padding-top: var(--app-safe-top); padding-left: var(--app-safe-left); padding-right: var(--app-safe-right); }
+.modal { max-height: min(90dvh, calc(100dvh - var(--app-safe-top))); }
+#goals-add-menu { right: calc(var(--app-safe-right) + 16px); }
+#toast-root { left: var(--app-safe-left); right: var(--app-safe-right); }
+.memo-backdrop .memo-modal { width: 100%; }

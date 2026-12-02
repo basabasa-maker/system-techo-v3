@@ -9,10 +9,13 @@ import { keyOf, toPatch, mealSet, coalesceOperations, isGoalOperation } from "./
 export { mergePatch } from "./sync-operations.js";
 import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
+import { sendInkDocument } from "./ink/transport.js";
 
 async function send(op) {
   const p = op.payload || {};
   switch (op.type) {
+    case "ink_upsert":
+      return sendInkDocument(p);
     case "task_upsert":
       return gas.pushTaskUpsert(p);
     case "task_delete":
@@ -62,7 +65,7 @@ export function queue(op, delayMs = 0, { durableRecovery = false } = {}) {
     // Most callers need the in-memory guard after enqueue failure. Memo and
     // habit text write a durable recovery marker first, so a successful retry
     // must not leave this failed attempt permanently staged.
-    if (durableRecovery && (op.type === "memo_upsert" || op.type === "memo_delete" || op.type === "habit_day_upsert")) {
+    if (durableRecovery && (op.type === "memo_upsert" || op.type === "memo_delete" || op.type === "habit_day_upsert" || op.type === "ink_upsert")) {
       staging.set(key, staging.get(key) - 1);
     }
     throw error;

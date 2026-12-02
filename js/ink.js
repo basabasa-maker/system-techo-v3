@@ -1,0 +1,125 @@
+// Two independent notebooks share their editor and durable document repository.
+import { createInkRepository } from './ink/repository.js';
+import { createInkCanvas } from './ink/canvas.js';
+import { bindMemoViewport } from './memo/viewport.js';
+import { toast } from './toast.js';
+
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const clone=value=>structuredClone(value);
+const displayTime=value=>value?new Date(value).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const labels={sketch:'自由帳',handwriting:'手書きノート'};
+function newDocument(kind){return{id:crypto.randomUUID(),kind,title:'',pinned:false,archived:false,deleted:false,content:{version:1,inputMode:kind==='handwriting'?'text':'ink',text:'',drawing:{version:1,width:768,height:1152,ruled:kind==='handwriting',strokes:[]}}};}
+
+export function createInkTab(kind){
+  const repo=createInkRepository({kind});
+  let root=null,session=null,filter='active',query='',renderToken=0,opening=false;
+  const connected=()=>root?.isConnected;
+  const safe=promise=>Promise.resolve(promise).catch(error=>toast(error.message||'保存状況を確認してください。','warn'));
+  const list=async()=>{
+    const token=++renderToken;
+    if(!connected())return;
+    root.innerHTML=`<section class="ink-tab"><div class="ink-list-controls"><input id="ink-search" type="search" placeholder="${labels[kind]}を検索" aria-label="${labels[kind]}を検索" value="${escape(query)}"><select id="ink-filter" aria-label="表示するページ"><option value="active">ページ</option><option value="archived">アーカイブ</option><option value="deleted">削除済み</option></select></div><div class="ink-cards" aria-live="polite"></div><button id="ink-new" class="fab" aria-label="新しい${labels[kind]}">＋</button></section>`;
+    root.querySelector('#ink-filter').value=filter;
+    root.querySelector('#ink-search').addEventListener('input',event=>{query=event.target.value;safe(cards(token));});
+    root.querySelector('#ink-filter').addEventListener('change',event=>{filter=event.target.value;safe(cards(token));});
+    root.querySelector('#ink-new').addEventListener('click',()=>safe(open(newDocument(kind))));
+    await cards(token);
+  };
+  const cards=async token=>{
+    const box=root?.querySelector('.ink-cards');if(!box)return;
+    const records=await repo.list({archived:filter==='archived',includeDeleted:filter==='deleted'});
+    if(token!==renderToken||!connected()||!box.isConnected)return;
+    const rows=records.filter(doc=>filter==='deleted'?!!doc.deleted:!doc.deleted&&!!doc.archived===(filter==='archived')).filter(doc=>(doc.title||'無題').toLowerCase().includes(query.trim().toLowerCase()));
+    box.innerHTML=rows.length?rows.map(doc=>`<button type="button" class="ink-card" data-ink-id="${escape(doc.id)}"><span class="ink-card-paper" aria-hidden="true">${kind==='sketch'?'✎':'≡'}</span><span class="ink-card-copy"><strong>${escape(doc.title||'無題の'+labels[kind])}</strong><small>${doc.pinned?'ピン留め ・ ':''}${escape(displayTime(doc.updated_at))}</small></span><span aria-hidden="true">›</span></button>`).join(''):`<p class="empty-hint">${query?'一致するページはありません。':filter==='active'?'右下の＋から新しいページを作れます。':filter==='archived'?'アーカイブしたページはありません。':'削除済みのページはありません。'}</p>`;
+    box.querySelectorAll('[data-ink-id]').forEach(button=>button.addEventListener('click',()=>safe(open(button.dataset.inkId))));
+  };
+  const open=async source=>{
+    if(opening||session)return;opening=true;
+    try{
+      const doc=typeof source==='string'?await repo.get(source):source;
+      if(!doc?.content?.drawing)throw new Error('紙面を読み込めませんでした。元のページは変更していません。');
+      if(!connected())return;
+      ++renderToken;paintDetail(doc);
+    }catch(error){if(connected()&&!session)await list();throw error;}finally{opening=false;}
+  };
+  const paintDetail=initial=>{
+    let base=clone(initial),content=clone(initial.content),title=initial.title||'',dirty=false,working=null,active=true,lastError=null,engine=null,actionBusy=false,mode=content.inputMode||(kind==='handwriting'&&!content.drawing.strokes.length?'text':'ink');
+    const readOnly=!!initial.deleted;
+    root.innerHTML=`<section class="ink-detail memo-detail" aria-label="${labels[kind]}"><div class="ink-heading"><button id="ink-back" type="button" class="btn-back">← 一覧</button><span>${labels[kind]}</span><button id="ink-save" type="button" class="ink-button" ${readOnly?'hidden':''}>保存</button></div><input id="ink-title" class="ink-title" placeholder="タイトル（任意）" aria-label="ページのタイトル" maxlength="1000" value="${escape(title)}" ${readOnly?'readonly':''}><div class="ink-toolbar" role="toolbar" aria-label="筆記用具"><button id="ink-pen" class="ink-button" aria-pressed="true">ペン</button><button id="ink-eraser" class="ink-button" aria-pressed="false">消しゴム</button><label class="ink-color-label">色<input id="ink-color" type="color" value="#172b4d" aria-label="ペンの色"></label><select id="ink-width" aria-label="ペンの太さ"><option value="2">細い</option><option value="4" selected>標準</option><option value="8">太い</option></select><button id="ink-undo" class="ink-button" disabled aria-label="元に戻す">↶</button><button id="ink-redo" class="ink-button" disabled aria-label="やり直す">↷</button><button id="ink-ruled" class="ink-button" aria-pressed="${!!content.drawing.ruled}">罫線</button><button id="ink-finger" class="ink-button" aria-pressed="false">指で描く</button>${kind==='handwriting'?'<button id="ink-mode" class="ink-button">文字入力</button>':''}<button id="ink-clear" class="ink-button">白紙にする</button></div><p id="ink-scribble-help" class="ink-scribble-help" hidden>スクリブルをオンにして、文字欄へ書き込んでください。</p><div class="ink-workspace"><div id="ink-canvas-host"></div><textarea id="ink-text" aria-label="ノート本文" aria-describedby="ink-scribble-help" placeholder="Apple Pencilでここに文字を書けます" spellcheck="true" ${readOnly?'readonly':''} hidden></textarea></div><div class="ink-status" role="status" aria-live="polite"></div><details class="ink-actions"><summary>ページの操作</summary>${kind==='handwriting'?'<p class="ink-input-help">文字欄への手書き入力は、端末の「設定」→「Apple Pencil」→「スクリブル」をオンにして使います。文字はキーボードでも入力できます。</p>':''}<div>${readOnly?'<button id="ink-restore" class="ink-button">ページを戻す</button>':`<button id="ink-pin" class="ink-button" aria-pressed="${!!initial.pinned}">${initial.pinned?'ピンを外す':'ピン留め'}</button><button id="ink-archive" class="ink-button">${initial.archived?'アーカイブから戻す':'アーカイブ'}</button><button id="ink-export" class="ink-button">画像を保存</button><button id="ink-backup" class="ink-button">データを書き出す</button><button id="ink-delete" class="ink-button ink-danger">削除</button>`}</div></details></section>`;
+    const detail=root.querySelector('.ink-detail'),titleInput=detail.querySelector('#ink-title'),textInput=detail.querySelector('#ink-text'),canvasHost=detail.querySelector('#ink-canvas-host'),statusNode=detail.querySelector('.ink-status');
+    textInput.value=content.text||'';
+    const status=message=>{if(active)statusNode.textContent=message;};
+    const showStatus=async()=>{
+      if(dirty||working)return;
+      const result=await repo.status(base.id);if(!active||dirty||working)return;
+      status(result.message||(result.state==='saved'?'保存済み':'端末に保存済み・送信待ち'));
+    };
+    const flush=()=>{
+      if(readOnly)return Promise.resolve();
+      if(working)return working;
+      if(!dirty)return Promise.resolve();
+      status('保存中…');
+      const work=async()=>{
+        while(dirty){
+          const next={...base,title,content:clone(content)};dirty=false;
+          try{base=await repo.save(next);lastError=null;}
+          catch(error){dirty=true;lastError=error;status('未保存：'+error.message);throw error;}
+        }
+      };
+      working=work().finally(()=>{working=null;if(active&&!dirty)safe(showStatus());});
+      return working;
+    };
+    const changed=()=>{dirty=true;lastError=null;safe(flush());};
+    engine=createInkCanvas(canvasHost,{document:content.drawing,disabled:readOnly,onChange(drawing){if(readOnly)return;content={...content,drawing};changed();},onStateChange(state){if(!active)return;detail.querySelector('#ink-undo').disabled=!state.canUndo||readOnly;detail.querySelector('#ink-redo').disabled=!state.canRedo||readOnly;}});
+    if(readOnly){detail.querySelector('.ink-toolbar').hidden=true;}
+    let tool='pen',finger=false;
+    const applyTool=()=>{engine.setTool({tool,color:detail.querySelector('#ink-color').value,width:Number(detail.querySelector('#ink-width').value),fingerDrawing:finger});detail.querySelector('#ink-pen').setAttribute('aria-pressed',String(tool==='pen'));detail.querySelector('#ink-eraser').setAttribute('aria-pressed',String(tool==='eraser'));};
+    const button=(id,fn)=>detail.querySelector('#'+id)?.addEventListener('click',()=>{if(actionBusy)return;try{safe(fn());}catch(error){toast(error.message,'warn');}});
+    button('ink-pen',()=>{tool='pen';applyTool();});button('ink-eraser',()=>{tool='eraser';applyTool();});
+    detail.querySelector('#ink-color').addEventListener('input',applyTool);detail.querySelector('#ink-width').addEventListener('change',applyTool);
+    button('ink-finger',()=>{finger=!finger;detail.querySelector('#ink-finger').setAttribute('aria-pressed',String(finger));applyTool();});
+    button('ink-undo',()=>engine.undo());button('ink-redo',()=>engine.redo());
+    button('ink-clear',()=>{if(confirm('この紙面を白紙にしますか？「元に戻す」で戻せます。'))engine.clear();});
+    button('ink-ruled',()=>{engine.setRuled(!content.drawing.ruled);paintMode();});
+    const paintMode=()=>{
+      const textMode=mode==='text';canvasHost.hidden=textMode;textInput.hidden=!textMode;detail.querySelector('.ink-color-label').hidden=textMode;detail.querySelector('#ink-scribble-help').hidden=!textMode;
+      textInput.classList.toggle('ink-ruled-text',!!content.drawing.ruled);
+      detail.querySelector('#ink-ruled').setAttribute('aria-pressed',String(!!content.drawing.ruled));
+      detail.querySelectorAll('#ink-pen,#ink-eraser,#ink-color,#ink-width,#ink-undo,#ink-redo,#ink-finger,#ink-clear,#ink-export').forEach(el=>{el.hidden=textMode;});
+      const toggle=detail.querySelector('#ink-mode');if(toggle){toggle.textContent=textMode?'筆跡を残す':'スクリブル入力';toggle.setAttribute('aria-pressed',String(textMode));}
+      if(textMode)status('文字入力欄では、端末のスクリブルを有効にするとApple Pencilで活字を入力できます。');
+    };
+    button('ink-mode',()=>{engine.finalize();mode=mode==='text'?'ink':'text';content={...content,inputMode:mode};paintMode();changed();});
+    titleInput.addEventListener('input',()=>{title=titleInput.value;changed();});
+    textInput.addEventListener('input',()=>{content={...content,text:textInput.value};changed();});
+    const cleanupViewport=bindMemoViewport(detail);
+    const onVisibility=()=>{if(document.visibilityState==='hidden'){engine.finalize();safe(flush());}};
+    const onBeforeUnload=event=>{engine.finalize();if(dirty||working){event.preventDefault();event.returnValue='';}};
+    const onStorage=event=>{if(!event.detail?.id||event.detail.id===base.id)safe(showStatus());};
+    document.addEventListener('visibilitychange',onVisibility);window.addEventListener('beforeunload',onBeforeUnload);window.addEventListener('ink-storage-change',onStorage);
+    const destroy=()=>{active=false;engine.dispose();cleanupViewport();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('beforeunload',onBeforeUnload);window.removeEventListener('ink-storage-change',onStorage);};
+    const finish=async()=>{engine.finalize();await flush();if(!active)return;destroy();session=null;await list();};
+    button('ink-back',finish);
+    button('ink-save',async()=>{engine.finalize();await flush();await showStatus();});
+    const lock=busy=>{actionBusy=busy;engine.setDisabled(busy||readOnly);titleInput.readOnly=busy||readOnly;textInput.readOnly=busy||readOnly;detail.querySelectorAll('button,select,input[type=color]').forEach(el=>{el.disabled=busy;});};
+    const updateMeta=async patch=>{if(actionBusy)return;lock(true);try{engine.finalize();await flush();base=await repo.save({...base,...patch,title,content:clone(content)});await showStatus();}finally{lock(false);applyTool();}};
+    button('ink-pin',async()=>{await updateMeta({pinned:!base.pinned});const b=detail.querySelector('#ink-pin');b.setAttribute('aria-pressed',String(!!base.pinned));b.textContent=base.pinned?'ピンを外す':'ピン留め';});
+    button('ink-archive',async()=>{await updateMeta({archived:!base.archived});await finish();});
+    button('ink-delete',async()=>{if(confirm('このページを削除済みに移しますか？後から戻せます。')){await updateMeta({deleted:true});await finish();}});
+    button('ink-restore',async()=>{await updateMeta({deleted:false,archived:false});await finish();});
+    const download=(blob,suffix)=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(title||labels[kind])+suffix;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);};
+    button('ink-export',async()=>{engine.finalize();download(await engine.exportPNG(),'.png');});
+    button('ink-backup',()=>{engine.finalize();download(new Blob([JSON.stringify({format:'system-techo-ink',version:1,document:{...base,title,content}},null,2)],{type:'application/json'}),'.json');});
+    applyTool();paintMode();safe(showStatus());
+    session={destroy,flush:()=>{engine.finalize();return flush();},dispose(){if(actionBusy)return false;engine.finalize();if(dirty||working){safe(flush());toast(lastError?'保存できていません。紙面を残しています。':'保存中です。保存が終わってから移動してください。','warn');return false;}destroy();return true;},isDirty:()=>dirty||!!working};
+    if(!initial.revision&&!readOnly)changed();
+  };
+  return{
+    render(container){root=container;safe(list());safe(repo.recover().then(()=>repo.refresh()).then(()=>{if(connected()&&!session)return list();}));},
+    async refresh(){if(session){await session.flush();toast('編集中の紙面は端末に保存しました。','info');return;}try{await repo.recover();await repo.refresh();await list();}catch(error){toast('端末のページを表示しています：'+error.message,'warn');}},
+    dispose(){if(opening)return false;if(session&&session.dispose()===false)return false;session=null;root=null;++renderToken;return true;},
+  };
+}
+const sketch=createInkTab('sketch'),handwriting=createInkTab('handwriting');
+export const renderSketchTab=sketch.render,pullSketch=sketch.refresh,disposeSketchTab=sketch.dispose;
+export const renderHandwritingTab=handwriting.render,pullHandwriting=handwriting.refresh,disposeHandwritingTab=handwriting.dispose;

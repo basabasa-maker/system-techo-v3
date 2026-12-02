@@ -16,7 +16,7 @@ function fixture(overrides = {}) {
   const guard = createUpdateSafety({
     document: doc, healthPending: () => state.health, apiBusy: () => state.api,
     uploadBusy: () => state.upload, goalUploadBusy: () => state.photo,
-    pendingKeys: async () => state.staged, outboxCount: async () => state.queued, memoRecoveryIds: () => new Set(), habitTextRecoveryDates: () => new Set(), habitTextDirty: () => false,
+    inkRecoveryIds: async () => new Set(), pendingKeys: async () => state.staged, outboxCount: async () => state.queued, memoRecoveryIds: () => new Set(), habitTextRecoveryDates: () => new Set(), habitTextDirty: () => false,
     delay: async ms => { state.delays.push(ms); }, settleMs: 1000,
     ...overrides,
   });
@@ -179,4 +179,15 @@ test('read-only Health inspection also blocks reload and retains its dedicated r
   const {guard}=fixture({healthPending:bridge.pending});
   await assert.rejects(guard(),/ヘルスケア/);assert.equal(storage.getItem(INSPECTION_PENDING_KEY),raw);
   bridge.cancel();assert.equal(await guard(),true);
+});
+
+test('durable ink recovery blocks app reload until cloud ack, without altering its original', async () => {
+  const pending=new Set(['synthetic-drawing']);const {guard}=fixture({inkRecoveryIds:async()=>pending});
+  await assert.rejects(guard(),/未送信/);assert.deepEqual([...pending],['synthetic-drawing']);pending.clear();assert.equal(await guard(),true);
+});
+test('failed ink recovery read blocks reload rather than treating the store as empty', async () => {
+  const {guard}=fixture({inkRecoveryIds:async()=>{throw Error('ink storage unavailable');}});await assert.rejects(guard(),/ink storage unavailable/);
+});
+test('a drawing becoming dirty while outbox is checked still prevents app reload',async()=>{
+  const pending=new Set();const {guard}=fixture({inkRecoveryIds:async()=>pending,outboxCount:async()=>{pending.add('late-stroke');return 0;}});await assert.rejects(guard(),/未送信/);
 });

@@ -9,6 +9,8 @@ import { renderGoalsTab, pullAndRender as pullGoals, disposeGoalsTab } from "./g
 
 import { renderShoppingTab, pullAndRender as pullShopping, disposeShoppingTab } from "./shopping.js";
 
+import { renderSketchTab, pullSketch, disposeSketchTab, renderHandwritingTab, pullHandwriting, disposeHandwritingTab } from "./ink.js";
+
 export const DEFAULT_TAB = "task";
 
 // 上のボタンの表示順は index.html で決める。
@@ -28,5 +30,7 @@ export const TAB_DEFINITIONS = Object.freeze({
   meal: { render: renderMealTab, refresh: () => pullMeal() },
   memo: { render: renderMemoTab, refresh: () => pullMemo(), dispose: disposeMemoTab },
   shopping: { render: renderShoppingTab, refresh: () => pullShopping(), dispose: disposeShoppingTab },
+  sketch: { render: renderSketchTab, refresh: pullSketch, dispose: disposeSketchTab },
+  handwriting: { render: renderHandwritingTab, refresh: pullHandwriting, dispose: disposeHandwritingTab },
   goals: { render: renderGoalsTab, refresh: () => pullGoals(), dispose: disposeGoalsTab },
 });

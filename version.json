@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0",
-  "build": "20261129-140335",
+  "version": "1.1.0",
+  "build": "20261203-002927",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb"
+      "sha256": "de76543832fed28163b6108c2401b41d8052b7db1989fb621a0a4e314b8551e5"
     },
     {
       "path": "css/goals.css",
@@ -27,6 +27,10 @@
       "sha256": "ed07aee651787e83a87b2a4525ad606bb5e0a20371e02f2342a16436d15d843e"
     },
     {
+      "path": "css/ink.css",
+      "sha256": "e10eabfaa5f5d0abcb5c2b3def814b4bc7177321bb7e137bbc377394c21af996"
+    },
+    {
       "path": "css/memo-editor.css",
       "sha256": "52c91b8ebab3cb34301aa218be649c02795d9076bacff9307f62aa04ac856ac4"
     },
@@ -40,7 +44,7 @@
     },
     {
       "path": "css/style.css",
-      "sha256": "d1cb78286381c99cfd42e53aa32e2a9a02128fa72675334970a729966371b26e"
+      "sha256": "88ca5f38f50dbc6e1444ba083d739cbbb88096a38967d8db5746e915fe724641"
     },
     {
       "path": "icons/eraser.png",
@@ -68,7 +72,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "ccb637930015a7a3ad44de75c0cb15b0ef1ef2e825655d84af539b1fab4afbe0"
+      "sha256": "888e9747fc6d0e18e60aeb257de8c87be1f9fbda250554e9cacdc4e522e34274"
     },
     {
       "path": "js/app-version.js",
@@ -76,7 +80,7 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "71d19f98b7c0f6f368966d60dbab1f048fd14bf2e4e7c0cc3534ac97194561a5"
+      "sha256": "67fc136f0ca45206beec7b55da3f6f8caf2f14754de1734c5ed5bc9eb5ae8946"
     },
     {
       "path": "js/backup/client.js",
@@ -96,7 +100,7 @@
     },
     {
       "path": "js/gas-client.js",
-      "sha256": "5d37e62c34553bd6c46595978139419b09cda4e718e1037252362757e56f42ae"
+      "sha256": "a6399b568f345bbd964fb9aa1cc5db9670bbb83bf2bc64b645fe241ec6a4a850"
     },
     {
       "path": "js/goals/board.js",
@@ -151,6 +155,30 @@
       "sha256": "6bed65c9c318134bf6768790b5d601aefb7f0a73707638f54a8a9db5e8bf8b9a"
     },
     {
+      "path": "js/ink/canvas.js",
+      "sha256": "ca6a5ec18f09e23dbdc39a469275f06d76933149bd06af2fbebccab2c68e4562"
+    },
+    {
+      "path": "js/ink/record.js",
+      "sha256": "42a92a990ce198426807ff491600a88398f3db0fd8d39d54cf26ac77c27a7fd6"
+    },
+    {
+      "path": "js/ink/repository.js",
+      "sha256": "879ff2bd598143b8567b91071c0749a708ebccfacd70dccd550c1287b6cc4487"
+    },
+    {
+      "path": "js/ink/storage.js",
+      "sha256": "c778e7d638a758758ac394191eb5a66951b1e833680236a2f347e02082299fbc"
+    },
+    {
+      "path": "js/ink/transport.js",
+      "sha256": "e093d6e46faf4e1071b57cf588dcc71dfb4e774427daf0f90607a2d3acd4850f"
+    },
+    {
+      "path": "js/ink.js",
+      "sha256": "d1c2f7ec999cbaa3625360d243b4e13bde4f7632560d7535b5135baea2ffa98c"
+    },
+    {
       "path": "js/meal-time.js",
       "sha256": "d5aabc0a0fc1188ed36e0121911c14864e36c5d53cd176b9b76fa27127ae80ee"
     },
@@ -196,7 +224,7 @@
     },
     {
       "path": "js/settings/safety.js",
-      "sha256": "8a2216442af8e9c232d774856e82c118e5952e51d21eea3cd79c315cdc20ed7e"
+      "sha256": "279dc3b0ad5029822cdafead3b785eda414bb78d8cf2e8afdaccb969dd8b1402"
     },
     {
       "path": "js/settings/ui.js",
@@ -236,11 +264,11 @@
     },
     {
       "path": "js/sync-operations.js",
-      "sha256": "fb23b82292001aec6ac6071cb3ef894af016f2f0f075cf85285c874f887426e3"
+      "sha256": "ca68331964eaaa4fd8f2f1d6c0767f355e236a9ec8ece0420efcdbb41df181b6"
     },
     {
       "path": "js/sync.js",
-      "sha256": "59a32d61f6446843ebfdcd76924f09d9b291c3152d3b5d08848b37641d856de5"
+      "sha256": "756b54391900c4247560a285280a87aec056d9b9f34f4fd5aa6f977bd7ea56b4"
     },
     {
       "path": "js/tab-navigation.js",
@@ -248,7 +276,7 @@
     },
     {
       "path": "js/tabs.js",
-      "sha256": "922bbdcf2c60dec352ca08c1c4a16bbf9a5b81b6e030de4ca15f400fc7518278"
+      "sha256": "f5a1ed3aeefddd8e93e3e952e02ae309e1a9c228db794db88ca107d2b61bcb3c"
     },
     {
       "path": "js/task.js",
@@ -284,7 +312,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "8db423b207039b6bcb741e8cb34b1d923bd06e36acb53f1a90a8920d62105f93"
+      "sha256": "295e4d6d2aca71886e548c6096d711c4f21d0bd39c0ee416d97ba62c1a69fa34"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

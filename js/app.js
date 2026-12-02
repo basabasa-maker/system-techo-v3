@@ -9,6 +9,7 @@ import { initTabNavigation, revealActiveTab } from "./tab-navigation.js";
 import { healthBridge } from "./health/bridge.js";
 import { showHealthReturnNotice, showHealthSettings } from "./health/ui.js";
 import { healthSettingsChanged, inspectHealthSteps } from "./habit.js";
+import { recoverInkDocuments } from "./ink/repository.js";
 import { showAppSettings } from "./settings/ui.js";
 
 // タブの種類。表示順は tab-navigation.js が端末の設定を復元する。
@@ -22,6 +23,9 @@ function init() {
   // index.html側で app-shell を事前レンダリング済み（起動時のレイアウトブレ対策）
   // ここではイベントバインドとタブ初期化のみ
   initTabNavigation(switchTab);
+  const recoverInk = () => recoverInkDocuments().catch(error => console.warn("Ink recovery pending", error));
+  recoverInk();
+  window.addEventListener("online", recoverInk);
 
   document.getElementById("btn-refresh").addEventListener("click", onRefresh);
   initTheme();
@@ -87,7 +91,7 @@ document.addEventListener("visibilitychange", () => {
   hiddenAt = 0;
   const a = document.activeElement;
   const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-  if (typing || document.querySelector(".modal-backdrop")) return;
+  if (typing || document.querySelector(".modal-backdrop, .ink-detail")) return;
   switchTab(appState.activeTab);
 });
 

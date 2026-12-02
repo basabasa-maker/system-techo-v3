@@ -318,3 +318,28 @@ async function healthBridgePost(type, request) {
 }
 export const readHealthBridge = request => healthBridgePost("health_bridge_read", request);
 export const ackHealthBridge = request => healthBridgePost("health_bridge_ack", request);
+
+// ---- Free drawing / handwriting documents ----
+export async function pullInkDocuments() {
+  const url = new URL(GAS_URL);
+  url.searchParams.set("type", "ink_documents");
+  const body = await fetchJson(url.toString(), { method: "GET" });
+  if (!body.ok) throw new Error(body.error || "ink_documents failed");
+  return body.data.documents;
+}
+export async function pullInkDocument(id) {
+  const url = new URL(GAS_URL);
+  url.searchParams.set("type", "ink_document");
+  url.searchParams.set("id", id);
+  const body = await fetchJson(url.toString(), { method: "GET" });
+  if (!body.ok) throw new Error(body.error || "ink_document failed");
+  return body.data.document;
+}
+export async function pushInkDocument(document, baseRevision) {
+  const body = await fetchJson(GAS_URL, {
+    method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ type: "ink_upsert", document, base_revision: baseRevision }),
+  });
+  if (!body.ok) throw new Error(body.error || "ink_upsert failed");
+  return body.data.document;
+}

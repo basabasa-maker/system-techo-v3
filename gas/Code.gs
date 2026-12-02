@@ -117,6 +117,8 @@ const CALENDAR_DEFS = [
 function doGet(e) {
   const type = (e && e.parameter && e.parameter.type) || "";
   try {
+    if (type === "ink_documents") return jsonResponse({ ok: true, data: { documents: pullInkDocuments() } });
+    if (type === "ink_document") return jsonResponse({ ok: true, data: { document: pullInkDocument((e.parameter && e.parameter.id) || "") } });
     if (type === "backup_status") {
       return jsonResponse({ ok: true, data: getBackupStatus() });
     }
@@ -209,6 +211,7 @@ function doPost(e) {
     }
     const type = body.type || (e && e.parameter && e.parameter.type) || "";
 
+    if (type === "ink_upsert") return jsonResponse({ ok: true, data: { document: inkUpsert(body.document, body.base_revision == null ? "" : body.base_revision) } });
     if (type === "health_bridge_upload") {
       return jsonResponse({ ok: true, data: healthBridgeUpload(body) });
     }

@@ -9,6 +9,7 @@ import { count as outboxCount } from '../outbox.js';
 import { readMemoRecoveryIds } from '../memo/repository.js';
 import { getHabitTextRecoveryDates } from '../habit/text.js';
 import { hasUnsavedHabitText } from '../habit.js';
+import { readInkPendingIds } from '../ink/storage.js';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function boundedRead(read, timeoutMs) {
@@ -32,6 +33,7 @@ export function createUpdateSafety(options = {}) {
   const readRecovery = options.memoRecoveryIds || (() => readMemoRecoveryIds(globalThis.localStorage));
   const readHabitRecovery = options.habitTextRecoveryDates || (() => getHabitTextRecoveryDates());
   const habitTextDirty = options.habitTextDirty || hasUnsavedHabitText;
+  const readInkRecovery = options.inkRecoveryIds || readInkPendingIds;
   const delay = options.delay || wait;
   const settleMs = options.settleMs ?? 1000;
   const readTimeoutMs = options.readTimeoutMs ?? 5000;
@@ -44,6 +46,7 @@ export function createUpdateSafety(options = {}) {
     const dirtyText = habitTextDirty();
     if (typeof dirtyText !== 'boolean') throw new Error('文章の保存状況を確認できないため、更新していません。');
     if (dirtyText) throw new Error('未保存の文章があります。設定を閉じ、習慣の文章を保存してからアプリを更新してください。');
+    if (doc.querySelector('.ink-detail')) throw new Error('手書き帳を閉じて一覧に戻り、保存が終わってからアプリを更新してください。');
     if (doc.querySelector('.memo-detail')) {
       throw new Error('メモを閉じて一覧に戻り、保存が終わってからアプリを更新してください。');
     }
@@ -68,13 +71,15 @@ export function createUpdateSafety(options = {}) {
     }
     assertIdle(doc);
     const recovery = checkPending(readRecovery()) + checkPending(readHabitRecovery());
+    const inkRecovery = checkPending(await boundedRead(readInkRecovery, readTimeoutMs));
     const firstPending = checkPending(await boundedRead(readPending, readTimeoutMs));
     const queued = await boundedRead(readCount, readTimeoutMs);
     if (!Number.isInteger(queued) || queued < 0) throw new Error('未送信の記録を確認できないため、更新していません。');
     // A write may have entered staging while the IndexedDB count was awaited.
     const lastPending = checkPending(await boundedRead(readPending, readTimeoutMs));
+    const lastInkRecovery = checkPending(await boundedRead(readInkRecovery, readTimeoutMs));
     assertIdle(doc);
-    if (recovery || checkPending(readRecovery()) || checkPending(readHabitRecovery()) || firstPending || queued || lastPending) {
+    if (inkRecovery || lastInkRecovery || recovery || checkPending(readRecovery()) || checkPending(readHabitRecovery()) || firstPending || queued || lastPending) {
       throw new Error('未送信の記録が残っています。同期が完了してからアプリを更新してください。記録は端末に残しています。');
     }
     return true;
