@@ -149,6 +149,7 @@ function doGet(e) {
       const since = (e.parameter && e.parameter.since) || "";
       return jsonResponse({ ok: true, data: { tasks: pullTasks(since) } });
     }
+    if (type === "calendar_week") return jsonResponse({ ok: true, data: pullCalendarWeek((e.parameter && e.parameter.date) || "") });
     if (type === "calendar") {
       const date = (e.parameter && e.parameter.date) || "";
       return jsonResponse({ ok: true, data: { events: pullCalendarEvents(date) } });

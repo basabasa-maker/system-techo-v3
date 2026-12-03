@@ -73,6 +73,20 @@ export async function pullCalendar(dateYmd) {
   return body.data.events || [];
 }
 
+// Whole-week read-only snapshot, including per-calendar completion status.
+export async function pullCalendarWeek(dateYmd) {
+  const url = new URL(GAS_URL);
+  url.searchParams.set("type", "calendar_week");
+  url.searchParams.set("date", dateYmd);
+  const body = await fetchJson(url.toString(), { method: "GET" });
+  if (!body.ok) throw new Error(body.error || "pullCalendarWeek failed");
+  if (!body.data || typeof body.data.week_start !== "string"
+      || !Array.isArray(body.data.events) || !Array.isArray(body.data.calendar_status)) {
+    throw new Error("週間カレンダーの応答を確認できません。");
+  }
+  return body.data;
+}
+
 // ---- Memo (Journal) ----
 
 export async function pullMemoJournal(dateYmd) {

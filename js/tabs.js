@@ -11,6 +11,8 @@ import { renderShoppingTab, pullAndRender as pullShopping, disposeShoppingTab } 
 
 import { renderSketchTab, pullSketch, disposeSketchTab, renderHandwritingTab, pullHandwriting, disposeHandwritingTab } from "./ink.js";
 
+import { renderWeeklyTab, pullAndRender as pullWeekly, disposeWeeklyTab } from "./weekly.js";
+
 export const DEFAULT_TAB = "task";
 
 // 上のボタンの表示順は index.html で決める。
@@ -21,6 +23,7 @@ export const TAB_DEFINITIONS = Object.freeze({
     refresh: () => pullDaily(),
     quietSync: () => pullDaily(true),
   },
+  weekly: { render: renderWeeklyTab, refresh: () => pullWeekly(), dispose: disposeWeeklyTab },
   task: {
     render: renderTaskTab,
     refresh: () => pullTask(daysAgoYmd(30)),

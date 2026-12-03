@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "build": "20261203-002927",
+  "build": "20261203-101124",
   "assets": [
     {
       "path": "app-release.json",
@@ -47,6 +47,10 @@
       "sha256": "88ca5f38f50dbc6e1444ba083d739cbbb88096a38967d8db5746e915fe724641"
     },
     {
+      "path": "css/weekly.css",
+      "sha256": "51461ed9af8e869d49a167fe841f964efb110861c03aff6dc570fe24fd8b1434"
+    },
+    {
       "path": "icons/eraser.png",
       "sha256": "4f495aa0560ca33c0be926d8d6b6f3d494f5c3ab9475ebf52fb9ab51d26cc37c"
     },
@@ -72,7 +76,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "888e9747fc6d0e18e60aeb257de8c87be1f9fbda250554e9cacdc4e522e34274"
+      "sha256": "2aa8a8c7049284157629afec3ff2df9b42e8a92c15b72b64d50ac4957d0b2af6"
     },
     {
       "path": "js/app-version.js",
@@ -100,7 +104,7 @@
     },
     {
       "path": "js/gas-client.js",
-      "sha256": "a6399b568f345bbd964fb9aa1cc5db9670bbb83bf2bc64b645fe241ec6a4a850"
+      "sha256": "ef66dffd98f298658e7e462e9192fa1c58c7cd21f5f7437af15e8d2702b197c4"
     },
     {
       "path": "js/goals/board.js",
@@ -276,7 +280,7 @@
     },
     {
       "path": "js/tabs.js",
-      "sha256": "f5a1ed3aeefddd8e93e3e952e02ae309e1a9c228db794db88ca107d2b61bcb3c"
+      "sha256": "fb34a9ab39cd042322f4ce2149dca005a212524b40a7a763e9336105e56dd5aa"
     },
     {
       "path": "js/task.js",
@@ -289,6 +293,18 @@
     {
       "path": "js/toast.js",
       "sha256": "ecae6edbd0a9fe2fb97da05be94af71b04440288e38ac3c2dad2c16952f82b5f"
+    },
+    {
+      "path": "js/weekly/model.js",
+      "sha256": "0f0179b3ae04567000a311fb289ac9f22c7f56c32160d259e9c115be5616c3cc"
+    },
+    {
+      "path": "js/weekly/repository.js",
+      "sha256": "32824ba9af8b73d9af4d5c2a6bdfbc16f2381c4b429eaa67f2cfc75820cb5f2f"
+    },
+    {
+      "path": "js/weekly.js",
+      "sha256": "feacbb0e77549bc99cafd4d55ef9bb9dda0452a11999829ace11fb9ccdb1e342"
     },
     {
       "path": "manifest.json",
@@ -312,7 +328,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "295e4d6d2aca71886e548c6096d711c4f21d0bd39c0ee416d97ba62c1a69fa34"
+      "sha256": "203cc0758a5a98214718ddd7d33ae6ab0fd707483234491d233ecd54273bd77e"
     },
     {
       "path": "vendor/codemirror/codemirror.js",
