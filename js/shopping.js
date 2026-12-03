@@ -209,4 +209,4 @@ async function pull(){
   store.saveMemoAll([...keep,...result.entries.filter(entry=>!ids.has(entry.id)&&!protectedKeys.has('memo:'+entry.id)&&sync.revision('memo:'+entry.id)===(baseline.get(entry.id)||0))]);
 }
 async function quietPull(){try{await pull();if(root?.isConnected&&!state.detailId)paintCards();}catch(error){console.warn('shopping sync deferred:',error.message);}}
-export async function pullAndRender(){const target=root;showSpinner();try{if(session)await session.persist(true);await pull();if(root===target&&root?.isConnected&&!state.detailId)paintCards();toast('最新化しました'+await sync.pendingNote(),'success');}catch(error){toast('取得待ち：'+error.message,'warn');}finally{hideSpinner();}}
+export async function pullAndRender(quiet=false){const target=root;if(!quiet)showSpinner();try{if(session)await session.persist(true);await pull();if(root===target&&root?.isConnected&&!state.detailId)paintCards();if(!quiet)toast('最新化しました'+await sync.pendingNote(),'success');}catch(error){if(!quiet)toast('取得待ち：'+error.message,'warn');else console.warn('shopping sync deferred:',error.message);}finally{if(!quiet)hideSpinner();}}

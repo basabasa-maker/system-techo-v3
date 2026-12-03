@@ -104,3 +104,9 @@ flowchart TD
 ## メモ改修の完了記録（2026-11-26）
 
 現行公開版は20261126-154700。本人の肯定返答を受けて完了を記録した。[メモ改修の振り返り](memo-retrospective-2026-11-26.md)に、失敗した方法、有効だった改善、検証範囲、次回の作業順をまとめた。
+
+## 1.2.0候補の追加（未公開）
+
+買い物のヘッダータブをタスク内へ移し、js/task-workspace.jsが既存task/shoppingモジュールを表示する。記録形式やGASは変更せず、旧shopping起動設定を買い物カテゴリへ引き継ぐ。詳細は[タスク内の買い物](task-shopping.md)。
+
+自由帳はjs/ink/infinite-canvas.jsのviewport描画とworld筆跡、js/ink/view-state.jsのローカル表示位置に分ける。旧寸法と筆跡、現行IDB/outbox/GASは保持する。スクリブルノートの有限canvas.jsは変更しない。詳細は[無限キャンバス](infinite-sketch.md)。

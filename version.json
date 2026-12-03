@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "build": "20261203-101124",
+  "version": "1.2.0",
+  "build": "20261203-120612",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "de76543832fed28163b6108c2401b41d8052b7db1989fb621a0a4e314b8551e5"
+      "sha256": "cd29f2832dcc3f710b9eaf449f74fa6af3a3ece4dc38d8473e5f4f1f46a7266a"
     },
     {
       "path": "css/goals.css",
@@ -28,7 +28,7 @@
     },
     {
       "path": "css/ink.css",
-      "sha256": "e10eabfaa5f5d0abcb5c2b3def814b4bc7177321bb7e137bbc377394c21af996"
+      "sha256": "d89a035bd81bfc0815a51ab2c1d40e259003f9df03d1ac1006afe02bed4a4327"
     },
     {
       "path": "css/memo-editor.css",
@@ -45,6 +45,10 @@
     {
       "path": "css/style.css",
       "sha256": "88ca5f38f50dbc6e1444ba083d739cbbb88096a38967d8db5746e915fe724641"
+    },
+    {
+      "path": "css/task-workspace.css",
+      "sha256": "94abb810ecd77b101a248a06983f6694c5500e46782f8df5f7d5ffa58c390f7e"
     },
     {
       "path": "css/weekly.css",
@@ -76,7 +80,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "2aa8a8c7049284157629afec3ff2df9b42e8a92c15b72b64d50ac4957d0b2af6"
+      "sha256": "4c9138cbb30421c5c904fcecce2fd03cf65569ca6f04cc8f549e1d6d8a1c98e2"
     },
     {
       "path": "js/app-version.js",
@@ -84,7 +88,7 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "67fc136f0ca45206beec7b55da3f6f8caf2f14754de1734c5ed5bc9eb5ae8946"
+      "sha256": "7a05797404073c29ecc6d56ee6d1fd208c8eeee0bc0b67dee39761efa1745832"
     },
     {
       "path": "js/backup/client.js",
@@ -163,6 +167,10 @@
       "sha256": "ca6a5ec18f09e23dbdc39a469275f06d76933149bd06af2fbebccab2c68e4562"
     },
     {
+      "path": "js/ink/infinite-canvas.js",
+      "sha256": "4b41e3d536d051c956fcbdf75ddaae5d2402739572a9053f512f520a0329221a"
+    },
+    {
       "path": "js/ink/record.js",
       "sha256": "42a92a990ce198426807ff491600a88398f3db0fd8d39d54cf26ac77c27a7fd6"
     },
@@ -179,8 +187,12 @@
       "sha256": "e093d6e46faf4e1071b57cf588dcc71dfb4e774427daf0f90607a2d3acd4850f"
     },
     {
+      "path": "js/ink/view-state.js",
+      "sha256": "2ff545b85ab2bead683e3264bda4c7d272433fa4b58dea25781c3c400b07dd48"
+    },
+    {
       "path": "js/ink.js",
-      "sha256": "d1c2f7ec999cbaa3625360d243b4e13bde4f7632560d7535b5135baea2ffa98c"
+      "sha256": "ee8bbd23b3baf39ef89a2040419223ef750916939541230b225d070961805e0e"
     },
     {
       "path": "js/meal-time.js",
@@ -260,7 +272,7 @@
     },
     {
       "path": "js/shopping.js",
-      "sha256": "aac6e2b1892a120c67450391f787bd9ed157b83e3094c3c77388783ea4937f12"
+      "sha256": "807c48e8d39524d61e8d59bb28dc54fb43ab2c2c2f648686d33ebc5b72c1b18e"
     },
     {
       "path": "js/store.js",
@@ -280,11 +292,15 @@
     },
     {
       "path": "js/tabs.js",
-      "sha256": "fb34a9ab39cd042322f4ce2149dca005a212524b40a7a763e9336105e56dd5aa"
+      "sha256": "1eae3ca0139d914eb66ff15e992b695f71edc6e3f510abe366899fec72045fda"
+    },
+    {
+      "path": "js/task-workspace.js",
+      "sha256": "5d66806767af745597e768cd4893ea1087205d5aa4ab104ad02a3507ac7c8357"
     },
     {
       "path": "js/task.js",
-      "sha256": "5336b1d28f862396950ac9fa4958db82b4235c4e7b778d791d36078cea6a68ff"
+      "sha256": "2d9f69e5e81ea7a9e279a0ad9dc55812d0a434c81168e5646dd8ea23aa71a383"
     },
     {
       "path": "js/theme.js",
@@ -328,7 +344,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "203cc0758a5a98214718ddd7d33ae6ab0fd707483234491d233ecd54273bd77e"
+      "sha256": "56c0d34752d76320a78b041eb858abbe5da0edd4aba06757174335fe37866f53"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

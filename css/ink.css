@@ -38,3 +38,6 @@
 .ink-scribble-help { margin:0; padding:5px 12px; font-size:12px; line-height:18px; color:var(--paper-sub); }
 .ink-input-help { font-size:13px; line-height:1.6; margin:4px 0 10px; }
 @media(max-height:450px) { .ink-scribble-help {padding-block:2px;} }
+
+.ink-space-help { margin:0; padding:5px 12px; color:var(--paper-sub); font-size:12px; line-height:18px; }
+@media(max-height:450px) { .ink-space-help {display:none;} }

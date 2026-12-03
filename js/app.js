@@ -10,13 +10,14 @@ import { healthBridge } from "./health/bridge.js";
 import { showHealthReturnNotice, showHealthSettings } from "./health/ui.js";
 import { healthSettingsChanged, inspectHealthSteps } from "./habit.js";
 import { recoverInkDocuments } from "./ink/repository.js";
+import { restoreLegacyTaskRoute } from "./task-workspace.js";
 import { showAppSettings } from "./settings/ui.js";
 
 // タブの種類。表示順は tab-navigation.js が端末の設定を復元する。
 const TABS = Object.keys(TAB_DEFINITIONS);
 
 const appState = {
-  activeTab: localStorage.getItem(LS_KEY_ACTIVE_TAB) || DEFAULT_TAB,
+  activeTab: restoreLegacyTaskRoute(localStorage.getItem(LS_KEY_ACTIVE_TAB)) || DEFAULT_TAB,
 };
 
 function init() {

@@ -1,11 +1,13 @@
 # システム手帳 v3
 
-iPhone のホーム画面から使う個人用手帳 PWA。デイリー、ウィークリー、タスク、習慣、食事、メモ、買い物、目標、自由帳、手書きノートの10機能を持ちます。
+iPhone のホーム画面から使う個人用手帳 PWA。デイリー、ウィークリー、タスク（買い物を含む）、習慣、食事、メモ、目標、自由帳、手書きノートを備えます。
 HTML / CSS / ES modules で動き、ビルド処理やフロントエンドフレームワークはありません。
 
 - 共通の現役ソース：`/Users/basabasa/basabasa-hq/apps/system-techo-v3`
 - GitHub：`basabasa-maker/system-techo-v3`
 - [構成・保存の前提・機能追加の手順](docs/architecture.md)
+- [自由帳の無限キャンバス（1.2.0候補）](docs/infinite-sketch.md)
+- [タスク内の買い物カテゴリ（1.2.0候補）](docs/task-shopping.md)
 - [ウィークリーの仕様・取得と表示の分離](docs/weekly-calendar.md)
 - [自由帳・スクリブルノートの仕様](docs/ink-notebooks.md)と[保存設計](docs/ink-storage.md)
 - [買い物リストの仕様・保存保護・公開記録](docs/shopping-list.md)

@@ -1,0 +1,10 @@
+/* Category navigation belongs to Task; the shopping document stays its own module. */
+.task-workspace { --task-category-height:57px; }
+.task-categories { position:sticky; top:0; z-index:7; display:flex; gap:8px; padding:8px 12px; height:var(--task-category-height); box-sizing:border-box; background:var(--bg); border-bottom:1px solid rgb(var(--ov) / .12); }
+.task-categories button { flex:1; min-width:0; min-height:40px; padding:6px 12px; border:1px solid rgb(var(--ov) / .2); border-radius:12px; background:var(--surface); color:var(--fg); font:inherit; font-size:15px; }
+.task-categories button[aria-selected="true"] { background:var(--accent); color:#102b22; border-color:var(--accent); font-weight:650; }
+.task-workspace .task-controls,.task-workspace .shopping-tab .memo-controls { top:var(--task-category-height); }
+.task-workspace:has(.shopping-detail) .task-categories { display:none; }
+@media(max-height:450px) { .task-workspace {--task-category-height:45px;} .task-categories {padding-block:4px;} .task-categories button {min-height:36px;padding-block:3px;} }
+
+:root[data-kind="light"] .task-categories button[aria-selected="true"] { color:#fff; }

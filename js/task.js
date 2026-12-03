@@ -46,8 +46,17 @@ const state = {
 };
 
 let rootEl = null;
+let renderGeneration = 0, pullSequence = 0;
+let reorderDisposers = [];
+function disposeTaskReorder() { for (const dispose of reorderDisposers) dispose(); reorderDisposers = []; }
+export function disposeTaskTab() {
+  if (document.querySelector(".task-editor-modal")) { toast("編集中のタスクを保存するか、キャンセルしてから移動してください。", "warn"); return false; }
+  disposeTaskReorder(); renderGeneration++; rootEl = null; return true;
+}
 
 export function renderTaskTab(container) {
+  renderGeneration++;
+  disposeTaskReorder();
   rootEl = container;
   container.innerHTML = `
     <div class="task-tab">
@@ -172,6 +181,7 @@ function renderList() {
       html += `</section>`;
     }
   }
+  disposeTaskReorder();
   listEl.innerHTML = html;
 
   const doneHeader = listEl.querySelector("#done-header");
@@ -220,10 +230,10 @@ function renderList() {
 
   // 長押しで上下に移動。ピン留めと通常は別の列なので、列の中だけで入れ替える
   listEl.querySelectorAll("ul.task-items[data-group]").forEach((ul) => {
-    enableLongPressReorder(ul, {
+    reorderDisposers.push(enableLongPressReorder(ul, {
       itemSelector: ".task-item-wrap",
       onReorder: onReorderTasks,
-    });
+    }));
   });
 }
 
@@ -450,7 +460,7 @@ function openEditor(existing) {
   };
 
   const modal = document.createElement("div");
-  modal.className = "modal-backdrop";
+  modal.className = "modal-backdrop task-editor-modal";
   modal.innerHTML = `
     <div class="modal">
       <header>${isNew ? "新規タスク" : "タスク編集"}</header>
@@ -528,7 +538,7 @@ function openEditor(existing) {
     });
   }
 
-  setTimeout(() => modal.querySelector("#m-title").focus(), 50);
+  setTimeout(() => { if (modal.isConnected) modal.querySelector("#m-title").focus({preventScroll:true}); }, 50);
 }
 
 function cryptoUuid() {
@@ -589,15 +599,22 @@ async function toggleDone(id) {
 // ---------- Pull（更新ボタンから呼ばれる） ----------
 
 export async function pullAndRender(sinceYmd, quiet = false) {
+  const view = rootEl, generation = renderGeneration, request = ++pullSequence;
+  const current = () => view?.isConnected && rootEl === view && generation === renderGeneration && request === pullSequence;
+  if (!current()) return;
   if (!quiet) showSpinner();
   try {
     // outbox を先に flush
     await flushOutbox().catch(() => {}); // 送信待ちが詰まっていても、取得は続ける
+    if (!current()) return;
     const tasks = await gas.pullTasks("");
-    store.mergeTasks(tasks, await sync.pendingKeys());
+    const pending = await sync.pendingKeys();
+    if (!current()) return;
+    store.mergeTasks(tasks, pending);
     renderList();
-    if (!quiet) toast("最新化しました" + (await sync.pendingNote()), "success");
+    if (!quiet) { const note = await sync.pendingNote(); if (current()) toast("最新化しました" + note, "success"); }
   } catch (e) {
+    if (!current()) return;
     console.error(e);
     if (!quiet) toast("取得に失敗しました: " + e.message, "error");
   } finally {
