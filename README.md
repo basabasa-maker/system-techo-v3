@@ -6,8 +6,8 @@ HTML / CSS / ES modules で動き、ビルド処理やフロントエンドフ�
 - 共通の現役ソース：`/Users/basabasa/basabasa-hq/apps/system-techo-v3`
 - GitHub：`basabasa-maker/system-techo-v3`
 - [構成・保存の前提・機能追加の手順](docs/architecture.md)
-- [自由帳の無限キャンバス（1.2.0候補）](docs/infinite-sketch.md)
-- [タスク内の買い物カテゴリ（1.2.0候補）](docs/task-shopping.md)
+- [自由帳の無限キャンバス（1.2.0）](docs/infinite-sketch.md)
+- [タスク内の買い物カテゴリ（1.2.0）](docs/task-shopping.md)
 - [ウィークリーの仕様・取得と表示の分離](docs/weekly-calendar.md)
 - [自由帳・スクリブルノートの仕様](docs/ink-notebooks.md)と[保存設計](docs/ink-storage.md)
 - [買い物リストの仕様・保存保護・公開記録](docs/shopping-list.md)
