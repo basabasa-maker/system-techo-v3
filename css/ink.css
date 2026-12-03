@@ -33,7 +33,6 @@
 @media(max-height:450px) { .ink-heading {padding-block:0;min-height:34px;} .ink-heading .btn-back,.ink-button,.ink-toolbar select {min-height:34px;} .ink-title {min-height:34px;padding-block:2px;font-size:18px;} .ink-toolbar {padding-block:3px;} .ink-status {min-height:18px;padding-block:0;} .ink-actions summary {min-height:28px;padding-top:4px;} }
 
 .ink-heading .btn-back { color:var(--paper-ink); border-color:var(--paper-line); }
-#tab-bar .tab-btn[data-tab="handwriting"] { flex-basis:116px; min-width:116px; white-space:nowrap; }
 
 .ink-scribble-help { margin:0; padding:5px 12px; font-size:12px; line-height:18px; color:var(--paper-sub); }
 .ink-input-help { font-size:13px; line-height:1.6; margin:4px 0 10px; }

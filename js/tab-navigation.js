@@ -1,5 +1,6 @@
 // タブ列だけを横スクロールし、長押しの順序を端末に保存する。
 import { enableLongPressReorder, justDragged } from "./reorder.js";
+import { migrateTabOrder } from "./navigation.js";
 
 export const TAB_ORDER_KEY = "sth_v3_tab_order";
 
@@ -18,7 +19,7 @@ export function initTabNavigation(onSelect) {
   const byId = new Map(buttons.map((button) => [button.dataset.tab, button]));
   let stored = [];
   try { stored = JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || "[]"); } catch (_) {}
-  for (const id of sanitizeTabOrder(stored, [...byId.keys()])) bar.appendChild(byId.get(id));
+  for (const id of sanitizeTabOrder(migrateTabOrder(stored), [...byId.keys()])) bar.appendChild(byId.get(id));
   buttons.forEach((button) => {
     button.addEventListener("click", () => {
       if (!button.disabled && !justDragged()) onSelect(button.dataset.tab);

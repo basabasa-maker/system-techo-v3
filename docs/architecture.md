@@ -2,12 +2,16 @@
 
 2026-11-24、移行時 HEAD `3024521` のコードを起点に確認。現役ソースは `basabasa-hq/apps/system-techo-v3` の一箇所です。
 
+## 1.3.0の入口整理（公開前候補）
+
+現在の候補コードのヘッダーは「カレンダー・タスク・習慣・食事・メモ・目標」。メモ内に既存メモ・自由帳・手書きをまとめ、calendarは従来の週表示を使用する。dailyは旧入口として未登録で、記録は保持する。以下の旧タブ表は当時の履歴。現行配線と保持条件は[入口整理](navigation-consolidation.md)を参照。
+
 ## 全体の流れ
 
 ```mermaid
 flowchart TD
   Shell[app.js 起動・タブ切替] --> Tabs[tabs.js 機能の入口]
-  Tabs --> UI[デイリー・タスク・習慣・食事・メモ・目標]
+  Tabs --> UI[カレンダー・タスク・習慣・食事・メモ・目標]
   UI <--> Cache[localStorage 表示キャッシュ]
   UI --> Sync[sync.js 送信制御]
   Sync <--> Outbox[IndexedDB outbox 未送信データ]

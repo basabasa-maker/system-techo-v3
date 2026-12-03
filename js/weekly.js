@@ -35,7 +35,7 @@ function showWeek(start) {
   try { envelope = repository.load(currentWeek); }
   catch (error) { envelope = null; message = error.message; }
   root.innerHTML = `
-    <section class="weekly-tab" aria-label="週間カレンダー">
+    <section class="weekly-tab" aria-label="カレンダー">
       <div class="weekly-nav">
         <button id="weekly-prev" type="button" aria-label="前の週">〈</button>
         <span id="weekly-range"></span>
@@ -95,7 +95,7 @@ function paint() {
     return `<button type="button" class="weekly-event" data-weekly-event="${index}" style="top:${start*HOUR_HEIGHT/60}px;height:${Math.max(18,(end-start)*HOUR_HEIGHT/60)}px;left:calc(${lane/lanes*100}% + 2px);width:calc(${100/lanes}% - 4px);background:${color}" aria-label="${escape(title)} ${time}"><strong>${escape(title)}</strong><span>${time}</span></button>`;
   }
   const headers = days.map((day,index) => `<div class="weekly-day-header${day.date===today?' is-today':''}${index===0?' is-sunday':index===6?' is-saturday':''}" data-date="${day.date}" style="grid-column:${index+2};grid-row:1"><span>${weekdays[index]}</span><strong>${shortDate(day.date)}</strong></div>`).join('');
-  const allDay = days.map((day,index) => `<div class="weekly-allday-cell" data-date="${day.date}" style="grid-column:${index+2};grid-row:2">${day.allDay.map(event => eventButton(event,true)).join('')}</div>`).join('');
+  const allDay = days.map((day,index) => `<div class="weekly-allday-cell${day.date===today?' is-today':''}" data-date="${day.date}" style="grid-column:${index+2};grid-row:2">${day.allDay.map(event => eventButton(event,true)).join('')}</div>`).join('');
   const timed = days.map((day,index) => `<div class="weekly-day${day.date===today?' is-today':''}" data-date="${day.date}" style="grid-column:${index+2};grid-row:3">${day.timed.map(event => eventButton(event,false)).join('')}${day.date===today?nowLine():''}</div>`).join('');
   root.querySelector('#weekly-grid').innerHTML = `<div class="weekly-corner" aria-hidden="true"></div>${headers}<div class="weekly-allday-label">終日</div>${allDay}<div class="weekly-hour-axis" aria-hidden="true">${Array.from({length:25},(_,hour) => `<span class="weekly-hour-label" style="top:${hour*HOUR_HEIGHT}px">${String(hour).padStart(2,'0')}:00</span>`).join('')}</div>${timed}`;
   root.querySelectorAll('[data-weekly-event]').forEach(button => button.addEventListener('click', () => openDetail(eventLookup[Number(button.dataset.weeklyEvent)])));

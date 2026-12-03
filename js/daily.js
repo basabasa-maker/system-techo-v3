@@ -1,3 +1,4 @@
+// Archived entry: daily header retired in 1.3.0. Calendar uses weekly.js. Historical records are retained.
 // daily.js - Daily タブ（時間軸ビュー + 当日Journal追記 + 関連Task表示）
 // - 縦軸: 0:00〜24:00、15分=12px、1時間=48px
 // - 初期表示: 現在時刻±6時間を画面中央

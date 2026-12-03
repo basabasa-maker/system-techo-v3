@@ -1,10 +1,10 @@
 {
-  "version": "1.2.0",
-  "build": "20261203-120612",
+  "version": "1.3.0",
+  "build": "20261203-144738",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "cd29f2832dcc3f710b9eaf449f74fa6af3a3ece4dc38d8473e5f4f1f46a7266a"
+      "sha256": "28096d7ac3beb64d4f6fc4c07196d4725f489e7e9b82109ca7d8b3aed823effb"
     },
     {
       "path": "css/goals.css",
@@ -28,11 +28,15 @@
     },
     {
       "path": "css/ink.css",
-      "sha256": "d89a035bd81bfc0815a51ab2c1d40e259003f9df03d1ac1006afe02bed4a4327"
+      "sha256": "7e7e67dd8bd8a4741480f7eba7bc72e182c62da53efa84f9a4f089317f9479d8"
     },
     {
       "path": "css/memo-editor.css",
       "sha256": "52c91b8ebab3cb34301aa218be649c02795d9076bacff9307f62aa04ac856ac4"
+    },
+    {
+      "path": "css/memo-workspace.css",
+      "sha256": "d0657bf71e7b36334ec0b714ce135f08c939bc2a6421276ad38c30d84c92a4ff"
     },
     {
       "path": "css/settings.css",
@@ -52,7 +56,7 @@
     },
     {
       "path": "css/weekly.css",
-      "sha256": "51461ed9af8e869d49a167fe841f964efb110861c03aff6dc570fe24fd8b1434"
+      "sha256": "15a7de86f24f8672179b80fc6d7a5c0f4a17617bd7c8fd225e4ea0f718411711"
     },
     {
       "path": "icons/eraser.png",
@@ -80,7 +84,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "4c9138cbb30421c5c904fcecce2fd03cf65569ca6f04cc8f549e1d6d8a1c98e2"
+      "sha256": "0aeb914eb7c23c3fa94cbe3f503fd924080ad2a204ea719c5143e7de051a0431"
     },
     {
       "path": "js/app-version.js",
@@ -88,7 +92,7 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "7a05797404073c29ecc6d56ee6d1fd208c8eeee0bc0b67dee39761efa1745832"
+      "sha256": "ea9b64390dc900316059fcf3a177c24494a50151111b22e6409996214f71bce0"
     },
     {
       "path": "js/backup/client.js",
@@ -100,7 +104,7 @@
     },
     {
       "path": "js/daily.js",
-      "sha256": "90b606710f55b5091f6d19d95d43f702b7dc84ccc46d585bfd1ddb2637e3dd1d"
+      "sha256": "4727a8e01d3885bc431d23b5ea49c109cdd03a5581198c1045c1435dbf279325"
     },
     {
       "path": "js/date-util.js",
@@ -227,8 +231,16 @@
       "sha256": "80f0a0724272dd21c81a753077cfbfa39cfd7c77ba4f30f3d2b5c6a35470e364"
     },
     {
+      "path": "js/memo-workspace.js",
+      "sha256": "f5bf56b15ab8671b4069384ae1e2ff6c374e5eec68c8fbeed3032f53b55aa892"
+    },
+    {
       "path": "js/memo.js",
       "sha256": "37b007b1ece690c8eb42d127e255e0a89e2fa8c2f7d26feca8258fd9a22b6416"
+    },
+    {
+      "path": "js/navigation.js",
+      "sha256": "885afd1a283054a621afc7f2182bf0f6e4041b01bf8ffadb87f40dd32dca5c1e"
     },
     {
       "path": "js/outbox.js",
@@ -288,11 +300,11 @@
     },
     {
       "path": "js/tab-navigation.js",
-      "sha256": "1d36c5e5c9345c543bf2ae45d070ebbbebcf09bbb25b80111871a3dd26c46053"
+      "sha256": "415ce27b309b768bb0ed28e3b236c385d352ac88ac53d64882de7e89e2a5b7bc"
     },
     {
       "path": "js/tabs.js",
-      "sha256": "1eae3ca0139d914eb66ff15e992b695f71edc6e3f510abe366899fec72045fda"
+      "sha256": "76fd5d26d370b7378d79e22755c566938db6eb85e95b9fc655b7385e6e6d726d"
     },
     {
       "path": "js/task-workspace.js",
@@ -320,7 +332,7 @@
     },
     {
       "path": "js/weekly.js",
-      "sha256": "feacbb0e77549bc99cafd4d55ef9bb9dda0452a11999829ace11fb9ccdb1e342"
+      "sha256": "b8510983e7f2af1f8e918a1fe99700f7aeabebb4e7abfe1da8eef0c106ff81ef"
     },
     {
       "path": "manifest.json",
@@ -344,7 +356,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "56c0d34752d76320a78b041eb858abbe5da0edd4aba06757174335fe37866f53"
+      "sha256": "1bb180f832d5d5e05e08f196792ca8227fa8e70a9d834f78b04de65d2fb23614"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

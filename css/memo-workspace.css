@@ -1,0 +1,9 @@
+.memo-workspace { --memo-category-height:57px; }
+.memo-categories { position:sticky; top:0; z-index:7; display:flex; gap:8px; padding:8px 12px; height:var(--memo-category-height); box-sizing:border-box; background:var(--bg); border-bottom:1px solid rgb(var(--ov) / .12); }
+.memo-categories button { flex:1; min-width:0; min-height:40px; padding:6px 12px; border:1px solid rgb(var(--ov) / .2); border-radius:12px; background:var(--surface); color:var(--fg); font:inherit; font-size:15px; }
+.memo-categories button[aria-selected="true"] { background:var(--accent); color:#102b22; border-color:var(--accent); font-weight:650; }
+.memo-workspace .memo-controls,.memo-workspace .ink-list-controls { position:sticky; top:var(--memo-category-height); z-index:6; background:var(--bg); }
+/* Paper already owns the full visible scroller, including keyboard resizing. */
+.memo-workspace:has(.memo-detail) .memo-categories { display:none; }
+@media(max-height:450px) { .memo-workspace { --memo-category-height:45px; } .memo-categories { padding-block:4px; } .memo-categories button { min-height:36px; padding-block:3px; } }
+:root[data-kind="light"] .memo-categories button[aria-selected="true"] { color:#fff; }

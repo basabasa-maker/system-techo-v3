@@ -228,3 +228,11 @@ UPDATE_SW_SEMVER_MIGRATION=1 PLAYWRIGHT_PATH=/path/to/playwright node tests/app-
 ```
 
 Node229件、生成8件、設定19件、実SW4×2件が成功。移行モードは固定した公開日付版の全70資産・index・JS・SWをGitから読み、現候補の1.0.0へ更新する。旧workerだけを新JSと組み合わせたものではない。記録・写真・連携設定・未知のoutbox保持、破損更新拒否とオフライン起動を検証する。既存UPDATE_SW_LEGACY=1は古いworker向けの別モードとして残す。物理iPhoneや本番利用者の記録は扱わない。[採番正本・移行仕様・公開状態](../docs/app-versioning.md)。
+
+
+## メモ/カレンダーの入口統合（1.3.0候補）
+
+`node --test tests/navigation-aliases.test.mjs` は旧タブ名の引継ぎ・順序保持を確認する。
+`tests/memo-workspace.cjs` は3カテゴリ・旧起動・原文/添付/筆跡保持・保存失敗・遅い取得・5viewportの9件。`MEMO_WORKSPACE_ENGINE=webkit` でWebKit。
+`tests/calendar-navigation.cjs` は旧daily/weekly/calendar起動と読取専用API・旧記録保持の3件、`tests/weekly.cjs` は今日の連続赤枠を含む7件。`CALENDAR_ENGINE=webkit` / `WEEKLY_ENGINE=webkit` で各WebKit。
+既存 `ink-ui.cjs` / `ink-infinite-ui.cjs` もメモ内カテゴリから操作し、旧sketch起動設定は互換性検証として残す。
