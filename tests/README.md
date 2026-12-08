@@ -236,3 +236,14 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 `tests/memo-workspace.cjs` は3カテゴリ・旧起動・原文/添付/筆跡保持・保存失敗・遅い取得・5viewportの9件。`MEMO_WORKSPACE_ENGINE=webkit` でWebKit。
 `tests/calendar-navigation.cjs` は旧daily/weekly/calendar起動と読取専用API・旧記録保持の3件、`tests/weekly.cjs` は今日の連続赤枠を含む7件。`CALENDAR_ENGINE=webkit` / `WEEKLY_ENGINE=webkit` で各WebKit。
 既存 `ink-ui.cjs` / `ink-infinite-ui.cjs` もメモ内カテゴリから操作し、旧sketch起動設定は互換性検証として残す。
+
+
+## メモ・タスク移動とアイデア（1.4.0候補）
+
+- `node --test tests/record-transfer.test.mjs tests/record-transfer-local.test.mjs tests/ink-text-to-memo.test.mjs tests/app-update-safety.test.mjs`: journal再開、端末保存競合、文字取込、未完了時のアプリ更新停止。
+- `node tests/record-transfer-gas.cjs`: 架空Sheet上でtarget先保存、source論理削除、元種類/期限/優先度の往復、失敗・競合・応答再試行。実Googleサービスは呼ばない。
+- `tests/task-memo-move.cjs` (`TASK_MOVE_ENGINE=webkit`)、`tests/memo-task-move.cjs` / `tests/memo-ideas.cjs` (`MEMO_ENGINE=webkit`): 実画面入口、本文/添付保持、同一IDで再開、古い取得、分類変更の保存失敗時の再試行。
+- `tests/memo-external-move.cjs` (`MEMO_ENGINE=webkit`): 別画面で移動されたメモの未保存原稿を、新しいメモへ退避して原本を復活させず閉じる。
+- `tests/ink-text-to-memo.cjs`: 自由帳/手書きの確認保存。エンジン切替の環境変数はスクリプト冒頭参照。OSの実Live Text認識・共有画面は検証対象外。
+
+全ブラウザ試験は `PLAYWRIGHT_PATH` と必要な `PLAYWRIGHT_BROWSERS_PATH` を設定し、独立contextで合成データだけを使用する。

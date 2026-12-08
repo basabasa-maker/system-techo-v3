@@ -13,6 +13,8 @@ import { toast, showSpinner, hideSpinner } from "./toast.js";
 import { nowJst, todayYmd, dueLabel } from "./date-util.js";
 import { enableLongPressReorder, justDragged } from "./reorder.js";
 import { LS_KEY_TASK_SORT } from "./config.js";
+import { recordTransfers } from "./transfers/runtime.js";
+import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
 
 const PRIORITY_LABEL = { high: "高", mid: "中", low: "低" };
 const PRIORITY_ORDER = { high: 0, mid: 1, low: 2 };
@@ -49,6 +51,15 @@ let rootEl = null;
 let renderGeneration = 0, pullSequence = 0;
 let reorderDisposers = [];
 function disposeTaskReorder() { for (const dispose of reorderDisposers) dispose(); reorderDisposers = []; }
+function taskChangeBlocked(ids) {
+  try {
+    const protectedKeys = readRecordTransferProtectedKeys(localStorage);
+    if (!(Array.isArray(ids) ? ids : [ids]).some(id => protectedKeys.has("task:" + id))) return false;
+    toast("移動が保留されているタスクは変更できません。先に移動を再開してください。", "warn");
+  } catch (error) { toast(error.message, "warn"); }
+  return true;
+}
+
 export function disposeTaskTab() {
   if (document.querySelector(".task-editor-modal")) { toast("編集中のタスクを保存するか、キャンセルしてから移動してください。", "warn"); return false; }
   disposeTaskReorder(); renderGeneration++; rootEl = null; return true;
@@ -195,6 +206,8 @@ function renderList() {
   listEl.querySelectorAll(".task-item-wrap").forEach((wrap) => {
     const row = wrap.querySelector(".task-item");
     const id = wrap.dataset.id;
+    try { wrap.classList.toggle("task-move-protected", readRecordTransferProtectedKeys(localStorage).has("task:" + id)); }
+    catch (_) { wrap.classList.add("task-move-protected"); }
 
     // チェック（完了トグル）→ 確認ダイアログ
     wrap.querySelector(".task-check").addEventListener("click", (e) => {
@@ -232,6 +245,7 @@ function renderList() {
   listEl.querySelectorAll("ul.task-items[data-group]").forEach((ul) => {
     reorderDisposers.push(enableLongPressReorder(ul, {
       itemSelector: ".task-item-wrap",
+      ignoreSelector: ".task-move-protected",
       onReorder: onReorderTasks,
     }));
   });
@@ -239,6 +253,7 @@ function renderList() {
 
 // 並べ替え結果を sort_order に保存する（変わった行だけ1件ずつ送信）
 async function onReorderTasks(ids) {
+  if (taskChangeBlocked(ids)) { renderList(); return; }
   const all = store.loadTasks();
   const byId = new Map(all.map((t) => [t.id, t]));
   const changed = [];
@@ -265,6 +280,7 @@ async function onReorderTasks(ids) {
 }
 
 async function togglePin(id) {
+  if (taskChangeBlocked(id)) return;
   const t = store.loadTasks().find((x) => x.id === id);
   if (!t) return;
   const next = { ...t, pinned: t.pinned ? 0 : 1, updated_at: nowJst() };
@@ -276,6 +292,7 @@ async function togglePin(id) {
 
 // 画面を止めずに1件送る。失敗したら送信キューへ
 async function pushTask(task) {
+  if (taskChangeBlocked(task.id)) return;
   try {
     await gas.pushTaskUpsert(task);
   } catch (e) {
@@ -364,6 +381,7 @@ function bindTaskSwipe(wrap, row) {
 }
 
 function confirmDeleteTask(id) {
+  if (taskChangeBlocked(id)) return;
   const t = store.loadTasks().find((x) => x.id === id);
   if (!t) return;
   if (!confirm(`「${t.title}」を削除しますか？\nこの操作は取り消せません。`))
@@ -490,6 +508,10 @@ function openEditor(existing) {
             <option value="archived">アーカイブ</option>
           </select>
         </label>
+        ${isNew ? "" : `<div class="task-move-section">
+          <button type="button" class="btn-ghost" id="m-move-memo">メモへ移動</button>
+          <p id="m-move-note" class="empty-hint">入力中の内容をメモへ移動します。移動先の保存が確認できるまで、このタスクは残ります。</p>
+        </div>`}
       </div>
       <footer>
         ${isNew ? "" : '<button class="btn-danger" id="m-delete">削除</button>'}
@@ -503,42 +525,106 @@ function openEditor(existing) {
   modal.querySelector("#m-priority").value = t.priority;
   modal.querySelector("#m-status").value = t.status;
 
-  const close = () => modal.remove();
-  modal.querySelector("#m-cancel").addEventListener("click", close);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) close();
-  });
-
-  modal.querySelector("#m-save").addEventListener("click", async () => {
-    const title = modal.querySelector("#m-title").value.trim();
-    if (!title) {
-      toast("タイトルを入力してください", "error");
-      return;
+  let moving = false;
+  let memoEdited = false;
+  modal.querySelector("#m-memo").addEventListener("input", () => { memoEdited = true; });
+  const close = () => { if (!moving) modal.remove(); };
+  const ownPending = () => {
+    const pending = recordTransfers.pending();
+    return pending?.sourceKind === "task" && pending.sourceId === t.id ? pending : null;
+  };
+  function paintMoveState() {
+    let pending = null, protectedRow = false, recoveryError = null;
+    try {
+      pending = !isNew && ownPending();
+      protectedRow = readRecordTransferProtectedKeys(localStorage).has("task:" + t.id);
+    } catch (error) { recoveryError = error; }
+    modal.querySelectorAll("input,textarea,select,#m-save,#m-delete").forEach(el => { el.disabled = moving || protectedRow || !!recoveryError; });
+    modal.querySelector("#m-cancel").disabled = moving;
+    const moveButton = modal.querySelector("#m-move-memo");
+    if (moveButton) {
+      moveButton.disabled = moving || (!pending && protectedRow) || !!recoveryError;
+      moveButton.textContent = moving ? "移動中…" : pending ? "移動を再開" : "メモへ移動";
+      modal.querySelector("#m-move-note").textContent = recoveryError ? recoveryError.message : pending
+        ? "移動が保留されています。「移動を再開」で保存済みの内容から続きを行います。元のタスクは保存確認まで残します。"
+        : protectedRow ? "このタスクの移動処理が保留されています。上部の移動の再開から完了してください。"
+        : "入力中の内容をメモへ移動します。移動先の保存が確認できるまで、このタスクは残ります。";
     }
-    const updated = {
+    modal.querySelector("#m-cancel").textContent = pending ? "閉じる" : "キャンセル";
+  }
+  function formTask() {
+    return {
       ...t,
-      title: title,
-      memo: modal.querySelector("#m-memo").value,
+      title: modal.querySelector("#m-title").value.trim(),
+      // A textarea normalizes CRLF even when untouched. Preserve the original
+      // body, attachment tokens and line separators until the user edits it.
+      memo: memoEdited ? modal.querySelector("#m-memo").value : t.memo,
       due_date: modal.querySelector("#m-due").value || "",
       priority: modal.querySelector("#m-priority").value,
       status: modal.querySelector("#m-status").value,
       updated_at: nowJst(),
       deleted: 0,
     };
+  }
+  modal.querySelector("#m-cancel").addEventListener("click", close);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) close();
+  });
+
+  modal.querySelector("#m-save").addEventListener("click", async () => {
+    if (moving || taskChangeBlocked(t.id)) return;
+    const updated = formTask();
+    if (!updated.title) {
+      toast("タイトルを入力してください", "error");
+      return;
+    }
     close();
     await saveTask(updated);
+  });
+
+  const moveButton = modal.querySelector("#m-move-memo");
+  if (moveButton) moveButton.addEventListener("click", async () => {
+    if (moving) return;
+    let pending;
+    try { pending = ownPending(); }
+    catch (error) { toast(error.message, "warn"); return; }
+    const editedSource = formTask();
+    if (!pending && !editedSource.title) { toast("タイトルを入力してください", "error"); return; }
+    if (!pending && !confirm("入力中の内容をメモへ移動しますか？メモの保存が確認できた後、タスク一覧から外します。")) return;
+    moving = true;
+    paintMoveState();
+    try {
+      if (pending) await recordTransfers.resume();
+      else {
+        await sync.flushAll();
+        if ((await sync.pendingKeys()).has("task:" + t.id)) throw new Error("このタスクは送信待ちです。同期が完了してから移動してください。");
+        await recordTransfers.move({ sourceKind: "task", source: t, editedSource });
+      }
+      moving = false;
+      close();
+      renderList();
+      toast("メモへ移動しました", "success");
+    } catch (error) {
+      moving = false;
+      paintMoveState();
+      toast("移動できていません：" + error.message, "warn");
+    } finally {
+      window.dispatchEvent(new Event("record-transfer-state"));
+    }
   });
 
   const delBtn = modal.querySelector("#m-delete");
   if (delBtn) {
     delBtn.addEventListener("click", async () => {
+      if (moving || taskChangeBlocked(t.id)) return;
       if (!confirm("このタスクを削除しますか？")) return;
       close();
       await deleteTask(t.id);
     });
   }
 
-  setTimeout(() => { if (modal.isConnected) modal.querySelector("#m-title").focus({preventScroll:true}); }, 50);
+  paintMoveState();
+  setTimeout(() => { const input = modal.querySelector("#m-title"); if (modal.isConnected && !input.disabled) input.focus({preventScroll:true}); }, 50);
 }
 
 function cryptoUuid() {
@@ -550,6 +636,7 @@ function cryptoUuid() {
 }
 
 async function saveTask(task) {
+  if (taskChangeBlocked(task.id)) return;
   store.upsertLocal(task);
   renderList();
   try {
@@ -565,6 +652,7 @@ async function saveTask(task) {
 }
 
 async function deleteTask(id) {
+  if (taskChangeBlocked(id)) return;
   store.deleteLocal(id);
   renderList();
   try {
@@ -580,6 +668,7 @@ async function deleteTask(id) {
 }
 
 async function toggleDone(id) {
+  if (taskChangeBlocked(id)) return;
   const list = store.loadTasks();
   const t = list.find((x) => x.id === id);
   if (!t) return;
@@ -607,9 +696,15 @@ export async function pullAndRender(sinceYmd, quiet = false) {
     // outbox を先に flush
     await flushOutbox().catch(() => {}); // 送信待ちが詰まっていても、取得は続ける
     if (!current()) return;
+    const revisions = new Map(store.loadTasks().map(task => [task.id, sync.revision("task:" + task.id)]));
     const tasks = await gas.pullTasks("");
     const pending = await sync.pendingKeys();
     if (!current()) return;
+    // A transfer may complete and clear its journal while this older GET is
+    // still in flight. Its revision fence must outlive that temporary journal.
+    for (const task of [...store.loadTasks(), ...tasks]) {
+      if (sync.revision("task:" + task.id) !== (revisions.get(task.id) || 0)) pending.add("task:" + task.id);
+    }
     store.mergeTasks(tasks, pending);
     renderList();
     if (!quiet) { const note = await sync.pendingNote(); if (current()) toast("最新化しました" + note, "success"); }

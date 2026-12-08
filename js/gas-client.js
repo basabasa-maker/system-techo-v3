@@ -357,3 +357,14 @@ export async function pushInkDocument(document, baseRevision) {
   if (!body.ok) throw new Error(body.error || "ink_upsert failed");
   return body.data.document;
 }
+
+// Destination durability and source tombstone are managed together by GAS.
+export async function pushRecordTransfer(request) {
+  const body = await fetchJson(GAS_URL, {method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"record_transfer",...request})});
+  if (!body.ok) {
+    const error = new Error(body.error || "移動できませんでした。元の記録は残っています。");
+    if (body.safeToDiscardTransfer === true && body.transferId === request.transferId) error.safeToDiscardTransfer = true;
+    throw error;
+  }
+  return body.data;
+}

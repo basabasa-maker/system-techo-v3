@@ -14,6 +14,7 @@ import { restoreLegacyTaskRoute } from "./task-workspace.js";
 import { restoreLegacyMemoRoute } from "./memo-workspace.js";
 import { canonicalTab } from "./navigation.js";
 import { showAppSettings } from "./settings/ui.js";
+import { recordTransfers } from "./transfers/runtime.js";
 
 // タブの種類。表示順は tab-navigation.js が端末の設定を復元する。
 const TABS = Object.keys(TAB_DEFINITIONS);
@@ -26,6 +27,7 @@ function init() {
   // index.html側で app-shell を事前レンダリング済み（起動時のレイアウトブレ対策）
   // ここではイベントバインドとタブ初期化のみ
   initTabNavigation(switchTab);
+  initTransferNotice();
   const recoverInk = () => recoverInkDocuments().catch(error => console.warn("Ink recovery pending", error));
   recoverInk();
   window.addEventListener("online", recoverInk);
@@ -42,6 +44,29 @@ function init() {
   if (healthReturn) history.replaceState(null,"",window.location.pathname+window.location.search);
   switchTab(appState.activeTab);
   if (healthReturn && !healthBridge.pending()) showHealthReturnNotice();
+}
+
+function initTransferNotice() {
+  const notice=document.createElement('aside');notice.id='record-transfer-notice';notice.hidden=true;notice.setAttribute('aria-label','移動の保存状況');
+  notice.innerHTML='<span role="status"></span><button type="button">移動を再開</button>';
+  document.getElementById('tab-bar').after(notice);
+  const button=notice.querySelector('button'),text=notice.querySelector('span');let busy=false;
+  function paint() {
+    if(busy)return;
+    try{const pending=recordTransfers.pending();notice.hidden=!pending;button.hidden=false;button.disabled=false;text.textContent='移動が未完了です。原文を残しています。';}
+    catch(error){notice.hidden=false;button.hidden=true;text.textContent=error.message;}
+  }
+  button.addEventListener('click',async()=>{
+    if(busy)return;
+    if(document.querySelector('.memo-detail,.ink-detail,.modal-backdrop')){toast('編集中の画面を閉じてから、移動を再開してください。','warn');return;}
+    busy=true;button.disabled=true;text.textContent='移動先の保存を確認しています…';
+    try{const result=await recordTransfers.resume();if(result){toast('移動を完了しました','success');switchTab(appState.activeTab);}}
+    catch(error){text.textContent=error.message;toast('移動を再開できませんでした：'+error.message,'warn');}
+    finally{busy=false;button.disabled=false;try{notice.hidden=!recordTransfers.pending();}catch{} }
+  });
+  window.addEventListener('record-transfer-state',()=>setTimeout(paint,0));
+  window.addEventListener('record-transfer-complete',()=>setTimeout(paint,0));
+  window.addEventListener('storage',paint);paint();
 }
 
 function switchTab(tab) {

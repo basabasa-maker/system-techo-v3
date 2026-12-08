@@ -67,6 +67,7 @@ const TASKS_HEADERS = [
   "deleted",
   "pinned",
   "sort_order",
+  "transfer_meta",
 ];
 
 // 習慣・食事は「日付1行」のJSON保存。全件上書きはしない（日付単位のupsertのみ）
@@ -93,9 +94,10 @@ const MEMO_HEADERS = [
   "pinned",
   "sort_order",
   "archived",
+  "transfer_meta",
 ];
 
-const MEMO_ALLOWED_TYPES = ["journal", "note", "read_later", "shopping"];
+const MEMO_ALLOWED_TYPES = ["journal", "note", "read_later", "shopping", "idea"];
 
 // ---- カレンダー定義（basabasa-hq/システム手帳/config/calendar_ids.json 由来、9本） ----
 // 出所: /Users/basabasa/basabasa-hq/システム手帳/config/calendar_ids.json (version:1)
@@ -231,6 +233,10 @@ function doPost(e) {
     if (type === "goal_item_upsert") {
       return jsonResponse({ ok: true, data: goalItemUpsert(body.item) });
     }
+    if (type === "record_transfer") {
+      try { return jsonResponse({ ok: true, data: recordTransfer(body) }); }
+      catch (error) { return jsonResponse({ok:false,error:String(error.message || "移動結果を確認できません。"),transferId:body.transferId,safeToDiscardTransfer:error.recordTransferUnstarted===true}); }
+    }
     if (type === "task_upsert") {
       return jsonResponse({ ok: true, data: taskUpsert(body.task || {}) });
     }
@@ -302,13 +308,15 @@ function pullTasks(sinceStr) {
   return out;
 }
 
-function taskUpsert(task) {
+function taskUpsert(task) { return recordMutationWithLock(() => taskUpsertUnlocked(task)); }
+function taskUpsertUnlocked(task) {
   if (!task || !task.id) throw new Error("task.id required");
   const sheet = getSheet(TASKS_SHEET, TASKS_HEADERS);
   const now = nowJstString();
   const rowIdx = findRowIndexById(sheet, task.id);
 
   const base = rowIdx > 0 ? readRowAt(sheet, rowIdx, TASKS_HEADERS) : {};
+  assertRecordNotMoved(base);
   const merged = {
     id: task.id,
     title: task.title != null ? task.title : base.title || "",
@@ -317,6 +325,7 @@ function taskUpsert(task) {
     priority: task.priority || base.priority || "mid",
     tags: task.tags != null ? task.tags : base.tags || "",
     source: task.source || base.source || "iphone",
+    transfer_meta: task.transfer_meta != null ? String(task.transfer_meta) : String(base.transfer_meta || ""),
     memo: task.memo != null ? task.memo : base.memo || "",
     created_at: base.created_at || task.created_at || now,
     updated_at: now,
@@ -342,7 +351,8 @@ function taskUpsert(task) {
   return normalizeTaskOut(merged);
 }
 
-function taskDelete(id) {
+function taskDelete(id) { return recordMutationWithLock(() => taskDeleteUnlocked(id)); }
+function taskDeleteUnlocked(id) {
   if (!id) throw new Error("id required");
   const sheet = getSheet(TASKS_SHEET, TASKS_HEADERS);
   const rowIdx = findRowIndexById(sheet, id);
@@ -524,7 +534,8 @@ function pullMemoJournal(dateStr) {
   return out;
 }
 
-function memoUpsert(entry) {
+function memoUpsert(entry) { return recordMutationWithLock(() => memoUpsertUnlocked(entry)); }
+function memoUpsertUnlocked(entry) {
   if (!entry) throw new Error("entry required");
   const entryType = String(entry.entry_type || "");
   if (MEMO_ALLOWED_TYPES.indexOf(entryType) < 0) {
@@ -535,10 +546,12 @@ function memoUpsert(entry) {
   const id = entry.id || generateUuid();
   const rowIdx = findRowIndexById(sheet, id);
   const base = rowIdx > 0 ? readRowAt(sheet, rowIdx, MEMO_HEADERS) : {};
+  assertRecordNotMoved(base);
 
   const merged = {
     id: id,
     entry_type: entryType,
+    transfer_meta: entry.transfer_meta != null ? String(entry.transfer_meta) : String(base.transfer_meta || ""),
     date: entry.date != null ? String(entry.date) : String(base.date || ""),
     hour_slot: entry.hour_slot != null ? String(entry.hour_slot) : String(base.hour_slot || ""),
     title: entry.title != null ? entry.title : base.title || "",
@@ -717,7 +730,8 @@ function decodeHtmlEntities(s) {
 
 // Claude 取込処理。claude_taken=1 にマーク。
 // INBOX_FOLDER_ID が設定されていれば Drive に Markdown を書き出す。
-function memoInboxWrite(entryId, dateStr) {
+function memoInboxWrite(entryId, dateStr) { return recordMutationWithLock(() => memoInboxWriteUnlocked(entryId,dateStr)); }
+function memoInboxWriteUnlocked(entryId, dateStr) {
   const sheet = getSheet(MEMO_SHEET, MEMO_HEADERS);
   const rows = readAllRows(sheet, MEMO_HEADERS);
   const targets = [];
@@ -825,7 +839,8 @@ function shareAdd(url, title, source) {
   return { id: saved.id, title: saved.title, url: u };
 }
 
-function memoDelete(id) {
+function memoDelete(id) { return recordMutationWithLock(() => memoDeleteUnlocked(id)); }
+function memoDeleteUnlocked(id) {
   if (!id) throw new Error("id required");
   const sheet = getSheet(MEMO_SHEET, MEMO_HEADERS);
   const rowIdx = findRowIndexById(sheet, id);
@@ -911,10 +926,22 @@ function getSheet(name, headers) {
     enforceTextFormat(sheet, headers);
     return sheet;
   }
-  enforceTextFormat(sheet, headers);
   const firstRow = sheet
     .getRange(1, 1, 1, Math.max(headers.length, sheet.getLastColumn() || 1))
     .getValues()[0];
+  // Only claim a genuinely empty trailing slot. Never relabel/format a user's
+  // unknown custom column as our newly added transfer metadata column.
+  if (name === TASKS_SHEET || name === MEMO_SHEET) {
+    const index = headers.indexOf("transfer_meta");
+    if (index >= 0 && firstRow[index] !== "transfer_meta") {
+      const occupiedHeader = firstRow[index] != null && firstRow[index] !== "";
+      const last = sheet.getLastRow();
+      const occupiedCells = last > 1 && sheet.getRange(2,index+1,last-1,1).getValues()
+        .some(row => row[0] != null && row[0] !== "");
+      if (occupiedHeader || occupiedCells) throw new Error("既存の独自列があるため、移動情報の列を追加せず中止しました。");
+    }
+  }
+  enforceTextFormat(sheet, headers);
   let dirty = false;
   for (let i = 0; i < headers.length; i++) {
     if (firstRow[i] !== headers[i]) {
@@ -964,6 +991,7 @@ function findRowIndexById(sheet, id) {
 
 function normalizeTaskOut(row) {
   return {
+    ...(row.transfer_meta ? {transfer_meta:String(row.transfer_meta)} : {}),
     id: String(row.id || ""),
     title: String(row.title || ""),
     status: String(row.status || "todo"),
@@ -982,6 +1010,7 @@ function normalizeTaskOut(row) {
 
 function normalizeMemoOut(row) {
   return {
+    ...(row.transfer_meta ? {transfer_meta:String(row.transfer_meta)} : {}),
     id: String(row.id || ""),
     entry_type: String(row.entry_type || ""),
     date: formatDateCell(row.date, "yyyy-MM-dd"),
@@ -1502,4 +1531,15 @@ function healthBridgeAck(body) {
     healthBridgeStore(cache, marker); // No values, units or sender metadata remain in the consumed marker.
     return { status: "consumed", date: request.date, issued_at: request.issued_at };
   });
+}
+
+// Shared with the crash-recoverable record transfer endpoint.
+function recordMutationWithLock(work) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { return work(); } finally { lock.releaseLock(); }
+}
+function assertRecordNotMoved(row) {
+  if (!isDeletedTruthy(row.deleted) || !row.transfer_meta) return;
+  let metadata; try { metadata = JSON.parse(String(row.transfer_meta)); } catch (error) { throw new Error("移動情報を確認できないため保存しません。"); }
+  if (metadata && metadata.move_out) throw new Error("この記録は移動済みです。移動先で編集してください。");
 }

@@ -10,6 +10,7 @@ import { readMemoRecoveryIds } from '../memo/repository.js';
 import { getHabitTextRecoveryDates } from '../habit/text.js';
 import { hasUnsavedHabitText } from '../habit.js';
 import { readInkPendingIds } from '../ink/storage.js';
+import { readRecordTransferProtectedKeys } from '../transfers/repository.js';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function boundedRead(read, timeoutMs) {
@@ -34,6 +35,7 @@ export function createUpdateSafety(options = {}) {
   const readHabitRecovery = options.habitTextRecoveryDates || (() => getHabitTextRecoveryDates());
   const habitTextDirty = options.habitTextDirty || hasUnsavedHabitText;
   const readInkRecovery = options.inkRecoveryIds || readInkPendingIds;
+  const readTransfer = options.recordTransferKeys || (() => globalThis.localStorage ? readRecordTransferProtectedKeys(globalThis.localStorage) : new Set());
   const delay = options.delay || wait;
   const settleMs = options.settleMs ?? 1000;
   const readTimeoutMs = options.readTimeoutMs ?? 5000;
@@ -70,6 +72,7 @@ export function createUpdateSafety(options = {}) {
       settled = true;
     }
     assertIdle(doc);
+    if (checkPending(readTransfer())) throw new Error('移動が未完了です。移動を再開して完了してからアプリを更新してください。原文は端末に残しています。');
     const recovery = checkPending(readRecovery()) + checkPending(readHabitRecovery());
     const inkRecovery = checkPending(await boundedRead(readInkRecovery, readTimeoutMs));
     const firstPending = checkPending(await boundedRead(readPending, readTimeoutMs));
@@ -79,6 +82,7 @@ export function createUpdateSafety(options = {}) {
     const lastPending = checkPending(await boundedRead(readPending, readTimeoutMs));
     const lastInkRecovery = checkPending(await boundedRead(readInkRecovery, readTimeoutMs));
     assertIdle(doc);
+    if (checkPending(readTransfer())) throw new Error('移動が未完了です。移動を完了してからアプリを更新してください。');
     if (inkRecovery || lastInkRecovery || recovery || checkPending(readRecovery()) || checkPending(readHabitRecovery()) || firstPending || queued || lastPending) {
       throw new Error('未送信の記録が残っています。同期が完了してからアプリを更新してください。記録は端末に残しています。');
     }

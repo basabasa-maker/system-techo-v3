@@ -16,7 +16,8 @@ import { createMemoEditor } from "./memo/editor.js";
 import { bindMemoViewport } from "./memo/viewport.js";
 import { createMemoRepository } from "./memo/repository.js";
 import { readShoppingTransferProtectedIds } from "./shopping/transfer-repository.js";
-import { uploadFile, loadAttachment } from "./memo/attachments.js";
+import { uploadFile, loadAttachment, hasPendingUploads } from "./memo/attachments.js";
+import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
 import * as store from "./store.js";
 import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
@@ -28,7 +29,7 @@ import { enableLongPressReorder, justDragged } from "./reorder.js";
 const state = {
   searchQuery: "",
   sortDesc: true,
-  showArchived: false, // true のとき、アーカイブしたメモの一覧
+  collection: "memo", // memo | idea | archive。並び順とは別の分類
   view: "list", // list | detail
   detailId: null,
   draft: null, // まだ保存していない新規メモ
@@ -82,8 +83,12 @@ function paintRoot() {
           <input type="search" id="memo-q" placeholder="検索（本文）" value="${escapeAttr(state.searchQuery)}" />
         </div>
         <div class="memo-action-row">
-          <button class="btn-sort" id="memo-sort">${state.sortDesc ? "新しい順" : "古い順"}</button>
-          <button class="btn-sort" id="memo-arch-toggle">${state.showArchived ? "← メモに戻る" : "アーカイブ"}</button>
+          <div class="memo-collections" aria-label="メモの分類">
+            <button class="btn-sort" id="memo-notes-toggle" aria-pressed="${state.collection === 'memo'}">メモ</button>
+            <button class="btn-sort" id="memo-ideas-toggle" aria-pressed="${state.collection === 'idea'}">アイデア</button>
+            <button class="btn-sort" id="memo-arch-toggle" aria-pressed="${state.collection === 'archive'}">アーカイブ</button>
+          </div>
+          <button class="btn-sort memo-sort-icon" id="memo-sort" aria-label="${sortLabel()}" title="${sortLabel()}">${sortIcon()}</button>
         </div>
       </div>
       <div id="memo-body"></div>
@@ -104,19 +109,17 @@ function bindList() {
   });
   rootEl.querySelector("#memo-sort").addEventListener("click", () => {
     state.sortDesc = !state.sortDesc;
-    rootEl.querySelector("#memo-sort").textContent = state.sortDesc
-      ? "新しい順"
-      : "古い順";
+    const button = rootEl.querySelector("#memo-sort");
+    button.setAttribute("aria-label", sortLabel());button.title = sortLabel();button.innerHTML = sortIcon();
     paintBody();
   });
-  rootEl.querySelector("#memo-arch-toggle").addEventListener("click", () => {
-    state.showArchived = !state.showArchived;
-    paintRoot();
-  });
+  for (const [id, collection] of [['memo-notes-toggle','memo'],['memo-ideas-toggle','idea'],['memo-arch-toggle','archive']]) {
+    rootEl.querySelector('#'+id).addEventListener('click', () => { state.collection = collection; paintRoot(); });
+  }
   rootEl
     .querySelector("#btn-new-memo")
     .addEventListener("click", () => {
-      state.showArchived = false; // 新しいメモは、ふつうの一覧に出る
+      if (state.collection === "archive") state.collection = "memo";
       const en = newEntry();
       state.draft = en;
       state.view = "detail";
@@ -124,6 +127,9 @@ function bindList() {
       paintRoot();
     });
 }
+
+function sortLabel() { return `並び順：${state.sortDesc ? '新しい順' : '古い順'}。タップして切り替え`; }
+function sortIcon() { return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4v16M14 5h7m-7 6h5m-5 6h3"/><path d="${state.sortDesc ? 'm4 16 4 4 4-4' : 'm4 8 4-4 4 4'}"/></svg>`; }
 
 // ---------- List body ----------
 
@@ -135,7 +141,8 @@ function paintBody() {
   const filtered = all.filter((e) => {
     if (e.deleted) return false;
     // アーカイブしたメモは、アーカイブの一覧にだけ出す
-    if (!!e.archived !== state.showArchived) return false;
+    if (!!e.archived !== (state.collection === "archive")) return false;
+    if (state.collection !== "archive" && (e.entry_type === "idea") !== (state.collection === "idea")) return false;
     // 日記（journal）はDailyタブの内容。Memoタブには出さない
     if (e.entry_type === "journal" || e.entry_type === "shopping") return false;
     if (needle) {
@@ -151,7 +158,7 @@ function paintBody() {
     return true;
   });
   if (filtered.length === 0) {
-    bodyEl.innerHTML = `<p class="empty-hint">${state.showArchived ? "アーカイブしたメモはありません。" : "メモはまだありません。"}</p>`;
+    bodyEl.innerHTML = `<p class="empty-hint">${state.collection === "archive" ? "アーカイブしたメモはありません。" : state.collection === "idea" ? "アイデアはまだありません。" : "メモはまだありません。"}</p>`;
     return;
   }
   // ピン留めは全日付をまとめて先頭の枠に。それ以外は日付ごとのグループ
@@ -219,6 +226,7 @@ async function onReorderMemos(ids) {
   ids.forEach((id, i) => {
     const en = findEntry(id);
     if (!en) return;
+    if (readRecordTransferProtectedKeys(localStorage).has('memo:'+id)) return;
     const order = (i + 1) * 10;
     if (Number(en.sort_order) !== order) {
       const next = { ...en, sort_order: order, updated_at: nowJst() };
@@ -295,6 +303,7 @@ function bindRowEvents(bodyEl) {
         resetAllSwipes();
         return;
       }
+      try { assertMemoNotMoving(id); } catch(error) { toast(error.message,'warn'); return; }
       state.view = "detail";
       state.detailId = id;
       paintRoot();
@@ -426,7 +435,8 @@ function renderDetail() {
       <div class="memo-wrap"><div id="d-text" class="memo-editor-host"></div></div>
       <div id="d-atts" class="memo-atts"></div>
       <div class="memo-detail-footer">
-        ${findEntry(en.id) ? `<button class="btn-ghost" id="d-archive">${en.archived ? "メモに戻す" : "アーカイブ"}</button>` : ""}
+        ${findEntry(en.id) ? `<button class="btn-ghost" id="d-archive">${en.archived ? "アーカイブ解除" : "アーカイブ"}</button>` : ""}
+        <button class="btn-ghost" id="d-move">移動</button>
         <button class="btn-danger" id="d-delete">削除</button>
       </div>
     </div>
@@ -455,6 +465,7 @@ function disposeDetail() {
 }
 
 export function disposeMemoTab() {
+  if (globalThis.document.querySelector('.memo-move-modal')) { toast('移動先の画面を閉じてから切り替えてください。','warn'); return false; }
   if (disposeDetail() === false) return false;
   rootEl = null;
   return true;
@@ -510,11 +521,17 @@ function bindDetail() {
     clearTimeout(saveTimer);
     if (discarded || (!force && (composing || editor?.isComposing()))) return Promise.resolve();
     const current = findEntry(entryId);
-    if (wasSaved && !current) return Promise.resolve();
-    const cur = current || entry;
-    if (cur.deleted) return Promise.resolve();
     const body = document.serialize(text, atts);
-    if (!retry && body === lastBody && title === lastTitle) return Promise.resolve();
+    const changed = body !== lastBody || title !== lastTitle;
+    const cur = current || entry;
+    if ((wasSaved && !current) || cur.deleted || readRecordTransferProtectedKeys(localStorage).has('memo:'+entryId)) {
+      if (changed) {
+        const error=new Error('別の画面で元のメモが移動・変更されています。追記はこの画面に残しています。「戻る」から別のメモへ保存できます。');
+        error.recoverAsNew=true;throw error;
+      }
+      return Promise.resolve();
+    }
+    if (!retry && !changed) return Promise.resolve();
     if (!title && !text && atts.length === 0 && !wasSaved) return Promise.resolve();
     const next = { ...cur, title, body, updated_at: nowJst(), deleted: 0 };
     delete next._isNew;
@@ -562,9 +579,33 @@ function bindDetail() {
   if (titleEl) titleEl.addEventListener("input", () => { title = titleEl.value.trim(); schedule(); });
 
   rootEl.querySelector("#d-back").addEventListener("click", async () => {
-    try { await persist(true); } catch (error) { toast("保存待ち：" + error.message, "warn"); return; }
+    try { await persist(true); }
+    catch (error) {
+      if (error.recoverAsNew && isVisible()) showDraftRecovery();
+      else toast("保存待ち：" + error.message, "warn");
+      return;
+    }
     if (isVisible()) backToList();
   });
+  let recoveryId=null;
+  function showDraftRecovery() {
+    if(globalThis.document.querySelector('.memo-draft-recovery'))return;
+    const modal=globalThis.document.createElement('div');modal.className='modal-backdrop memo-draft-recovery';
+    modal.innerHTML='<div class="modal"><header>追記を別のメモに保存</header><div class="modal-body"><p>元のメモは別の画面で移動・変更されています。ここで入力した内容を、添付ごと別のメモに保存して閉じられます。元の記録と移動情報は変更しません。</p><p role="status"></p></div><footer><button class="btn-ghost" id="d-recover-cancel">編集へ戻る</button><button class="btn-primary" id="d-recover-copy">別のメモに保存</button></footer></div>';
+    globalThis.document.body.appendChild(modal);
+    modal.querySelector('#d-recover-cancel').addEventListener('click',()=>modal.remove());
+    modal.querySelector('#d-recover-copy').addEventListener('click',async()=>{
+      const buttons=modal.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+      try{
+        recoveryId ||= cryptoUuid();
+        const timestamp=nowJst(),copy={...entry,id:recoveryId,title:title ? title+'（退避）':'',body:document.serialize(text,atts),created_at:timestamp,updated_at:timestamp,date:todayYmd(),deleted:0,archived:0,claude_taken:0};
+        delete copy._isNew;
+        if(copy.transfer_meta){const meta=JSON.parse(copy.transfer_meta);delete meta.move_out;copy.transfer_meta=JSON.stringify(meta);}
+        await saveQuiet(copy);
+        session.discard();modal.remove();if(isVisible())backToList();toast('追記を別のメモに保存しました。移動は画面上部から再開できます。','success');
+      }catch(error){modal.querySelector('[role="status"]').textContent='保存できませんでした：'+error.message;buttons.forEach(b=>b.disabled=false);}
+    });
+  }
   rootEl.querySelector("#d-delete").addEventListener("click", () => confirmDelete(entryId));
   const archBtn = rootEl.querySelector("#d-archive");
   if (archBtn) archBtn.addEventListener("click", async () => {
@@ -577,6 +618,11 @@ function bindDetail() {
   });
   rootEl.querySelector("#d-take").addEventListener("click", async () => {
     try { await persist(true); await inboxEntry(entryId); }
+    catch (error) { toast("保存待ち：" + error.message, "warn"); }
+  });
+  rootEl.querySelector("#d-move").addEventListener("click", async () => {
+    if (session.isComposing()) { toast("文字の変換を確定してから移動してください。", "warn"); return; }
+    try { await persist(true); if (isVisible()) openMoveMenu(entryId, session, isVisible); }
     catch (error) { toast("保存待ち：" + error.message, "warn"); }
   });
   rootEl.querySelector("#d-copy").addEventListener("click", () => copyText(text));
@@ -712,7 +758,7 @@ function newEntry() {
   const hh = now.slice(11, 13);
   return {
     id: cryptoUuid(),
-    entry_type: "note",
+    entry_type: state.collection === "idea" ? "idea" : "note",
     date: today,
     hour_slot: String(parseInt(hh, 10)),
     title: "",
@@ -727,10 +773,79 @@ function newEntry() {
   };
 }
 
+function collectionMeta(entry, toIdea) {
+  let meta = {};
+  if (entry.transfer_meta) {
+    try { meta = typeof entry.transfer_meta === 'string' ? JSON.parse(entry.transfer_meta) : entry.transfer_meta; }
+    catch { throw new Error('分類の保存情報を確認できません。本文は変更していません。'); }
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('分類の保存情報を確認できません。');
+  }
+  const origin = toIdea ? entry.entry_type : meta.collection_origin_type;
+  const type = toIdea ? 'idea' : ['note','read_later'].includes(origin) ? origin : 'note';
+  return { ...entry, entry_type: type, archived: 0, transfer_meta: JSON.stringify({...meta,version:1,...(toIdea ? {collection_origin_type:entry.entry_type==='idea'?(meta.collection_origin_type||'note'):entry.entry_type} : {})}), updated_at:nowJst() };
+}
+
+function openMoveMenu(id, session, isVisible) {
+  if (hasPendingUploads()) { toast('添付の保存が終わってから移動してください。','warn'); return; }
+  if (document.querySelector('.memo-move-modal')) return;
+  const en = findEntry(id);
+  if (!en) { toast('文字やタイトルを入力してから移動してください。', 'warn'); return; }
+  const toIdea=en.entry_type!=='idea';
+  const modal = document.createElement('div');modal.className='modal-backdrop memo-move-modal';
+  modal.innerHTML=`<div class="modal"><header>移動先</header><div class="modal-body record-move-options"><button class="btn-ghost" id="d-idea">${en.entry_type==='idea'?'メモへ戻す':'アイデアへ移動'}</button><button class="btn-ghost" id="d-task">タスクへ移動</button><p class="small">本文と添付を保ったまま移動します。</p><p class="record-move-status" role="status"></p></div><footer><button class="btn-ghost" id="d-move-cancel">キャンセル</button></footer></div>`;
+  document.body.appendChild(modal);let busy=false;
+  const close=()=>{if(busy)return;modal.remove();if(readRecordTransferProtectedKeys(localStorage).has('memo:'+id)){session.discard();if(isVisible())backToList();}};modal.querySelector('#d-move-cancel').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
+  const lock=value=>{busy=value;modal.querySelectorAll('button').forEach(b=>b.disabled=value);};
+  const report=error=>{modal.querySelector('.record-move-status').textContent=error.message;};
+  modal.querySelector('#d-idea').addEventListener('click',async()=>{
+    if(busy)return;lock(true);
+    try {
+      await session.persist(true);
+      const current=findEntry(id);if(!current)throw new Error('メモが見つかりません。');
+      const {recordTransfers}=await import('./transfers/runtime.js');
+      if(recordTransfers.pending())throw new Error('未完了の移動を先に完了してください。');
+      const next=collectionMeta(current,toIdea);
+      let saving;
+      try { saving=saveQuiet(next); }
+      catch(error) {
+        // The body write can succeed before its recovery marker hits quota.
+        // Roll this classification-only change back; the retry has one fixed destination.
+        if(JSON.stringify(findEntry(id))===JSON.stringify(next))store.upsertMemoAllLocal(current);
+        throw error;
+      }
+      lock(false);modal.remove();if(isVisible())backToList();
+      try { await saving;toast(next.entry_type==='idea'?'アイデアへ移動しました':'メモへ戻しました','success'); }
+      catch(error){toast('分類を端末に保存しました。送信待ち：'+error.message,'warn');}
+    } catch(error){report(error);lock(false);}
+  });
+  modal.querySelector('#d-task').addEventListener('click',async()=>{
+    if(busy)return;lock(true);
+    try {
+      const {recordTransfers}=await import('./transfers/runtime.js');
+      const pending=recordTransfers.pending();let result;
+      if(pending){
+        if(pending.sourceKind!=='memo'||pending.sourceId!==id)throw new Error('別の未完了の移動を先に完了してください。');
+        result=await recordTransfers.resume();
+      }else{
+        await session.persist(true);await flushOutbox();
+        if((await sync.pendingKeys()).has('memo:'+id))throw new Error('本文の保存が待機中です。通信が戻ってから移動してください。');
+        const current=findEntry(id);if(!current||current.deleted)throw new Error('メモが見つかりません。');
+        result=await recordTransfers.move({sourceKind:'memo',source:current});
+      }
+      if(!result)throw new Error('移動の完了を確認できません。');
+      session.discard();lock(false);modal.remove();if(isVisible())backToList();toast('タスクへ移動しました','success');
+    }catch(error){report(error);lock(false);window.dispatchEvent(new Event('record-transfer-state'));}
+  });
+}
+
 // ---------- Save / Delete / Pin / Inbox ----------
 
 // 書いている最中の自動保存（画面は作り直さない・音も出さない）
+function assertMemoNotMoving(id) {
+  if (readRecordTransferProtectedKeys(localStorage).has('memo:'+id)) throw new Error('このメモは移動待ちです。画面上部の「移動を再開」から完了してください。');
+}
 function saveQuiet(entry) {
+  assertMemoNotMoving(entry.id);
   store.upsertMemoAllLocal(entry);
   // Persist the operation before sending; older server replies never repaint
   // the editor or overwrite a newer local memo.
@@ -766,6 +881,7 @@ function confirmDelete(id) {
 
 async function deleteEntry(id) {
   try {
+    assertMemoNotMoving(id);
     // A failed local delete must leave the live editor writable and saveable.
     store.deleteMemoAllLocal(id);
     if (detailSession?.id === id) detailSession.discard();
@@ -778,6 +894,7 @@ async function deleteEntry(id) {
 }
 
 async function updateMemoFlag(id, field, value, message) {
+  try { assertMemoNotMoving(id); } catch(error) { toast(error.message,'warn'); return; }
   const current = findEntry(id);
   if (!current) return;
   const updated = { ...current, [field]: value, updated_at: nowJst() };

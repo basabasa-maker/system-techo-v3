@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0",
-  "build": "20261203-144738",
+  "version": "1.4.0",
+  "build": "20261208-091608",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "28096d7ac3beb64d4f6fc4c07196d4725f489e7e9b82109ca7d8b3aed823effb"
+      "sha256": "d4c2fe723957189455921c4d3cedd0cf6e0f4a639fd532c71406b60f41530ed1"
     },
     {
       "path": "css/goals.css",
@@ -27,6 +27,10 @@
       "sha256": "ed07aee651787e83a87b2a4525ad606bb5e0a20371e02f2342a16436d15d843e"
     },
     {
+      "path": "css/ink-text-to-memo.css",
+      "sha256": "07aa194c0bbc646a41f7fe18ce2cd547cadc5554562b74c6d9df4050bd37071a"
+    },
+    {
       "path": "css/ink.css",
       "sha256": "7e7e67dd8bd8a4741480f7eba7bc72e182c62da53efa84f9a4f089317f9479d8"
     },
@@ -36,7 +40,7 @@
     },
     {
       "path": "css/memo-workspace.css",
-      "sha256": "d0657bf71e7b36334ec0b714ce135f08c939bc2a6421276ad38c30d84c92a4ff"
+      "sha256": "d86551270e58391a4c3b4c5dc5e0e406ad1045a4e0fcaa2277c36926685b8359"
     },
     {
       "path": "css/settings.css",
@@ -84,7 +88,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "0aeb914eb7c23c3fa94cbe3f503fd924080ad2a204ea719c5143e7de051a0431"
+      "sha256": "4869ba4df2ed8c8caac67ad199d4764a572407dde2b32657d215ebf77577d754"
     },
     {
       "path": "js/app-version.js",
@@ -92,7 +96,7 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "ea9b64390dc900316059fcf3a177c24494a50151111b22e6409996214f71bce0"
+      "sha256": "2fde825b80e4a5fd0e93ad6ea42d6a6e33925e5828216231fc3df7b30b51c016"
     },
     {
       "path": "js/backup/client.js",
@@ -112,7 +116,7 @@
     },
     {
       "path": "js/gas-client.js",
-      "sha256": "ef66dffd98f298658e7e462e9192fa1c58c7cd21f5f7437af15e8d2702b197c4"
+      "sha256": "7fcf432c0d7e5bcbe8cf45450273512417f7a834fcdf3d8bfa7eecc91173bb2c"
     },
     {
       "path": "js/goals/board.js",
@@ -187,6 +191,10 @@
       "sha256": "c778e7d638a758758ac394191eb5a66951b1e833680236a2f347e02082299fbc"
     },
     {
+      "path": "js/ink/text-to-memo.js",
+      "sha256": "199c840ef0cdf744f24578dd7bb8d7ca9c1a5d50b89b423811484986467d4c3f"
+    },
+    {
       "path": "js/ink/transport.js",
       "sha256": "e093d6e46faf4e1071b57cf588dcc71dfb4e774427daf0f90607a2d3acd4850f"
     },
@@ -196,7 +204,7 @@
     },
     {
       "path": "js/ink.js",
-      "sha256": "ee8bbd23b3baf39ef89a2040419223ef750916939541230b225d070961805e0e"
+      "sha256": "3912b1ee4e39333558299700341f76b64b7632c89c5ca37a2784ecd0cb664d5f"
     },
     {
       "path": "js/meal-time.js",
@@ -236,7 +244,7 @@
     },
     {
       "path": "js/memo.js",
-      "sha256": "37b007b1ece690c8eb42d127e255e0a89e2fa8c2f7d26feca8258fd9a22b6416"
+      "sha256": "f665a9f8363a3bc2b8a1a98bdb102febf36ab5a6c2aa6ac90854422f2d3ba567"
     },
     {
       "path": "js/navigation.js",
@@ -252,7 +260,7 @@
     },
     {
       "path": "js/settings/safety.js",
-      "sha256": "279dc3b0ad5029822cdafead3b785eda414bb78d8cf2e8afdaccb969dd8b1402"
+      "sha256": "999d101b15ebb4987e29b9a9d4f1947c36f4e58d5022230038f92098001aca44"
     },
     {
       "path": "js/settings/ui.js",
@@ -296,7 +304,7 @@
     },
     {
       "path": "js/sync.js",
-      "sha256": "756b54391900c4247560a285280a87aec056d9b9f34f4fd5aa6f977bd7ea56b4"
+      "sha256": "89a3b154005226398b025040cfec956def16e8f6ea7767d800c837fa40627e0e"
     },
     {
       "path": "js/tab-navigation.js",
@@ -312,7 +320,7 @@
     },
     {
       "path": "js/task.js",
-      "sha256": "2d9f69e5e81ea7a9e279a0ad9dc55812d0a434c81168e5646dd8ea23aa71a383"
+      "sha256": "f0542fdc2f53b7e344ecfbf5e1d099b59ac563e181f2e2f41220449697467ec8"
     },
     {
       "path": "js/theme.js",
@@ -321,6 +329,18 @@
     {
       "path": "js/toast.js",
       "sha256": "ecae6edbd0a9fe2fb97da05be94af71b04440288e38ac3c2dad2c16952f82b5f"
+    },
+    {
+      "path": "js/transfers/local-apply.js",
+      "sha256": "8cdd4f682a4665d2676f36e5489726857b2fa3f34363f579db8231b79168a89f"
+    },
+    {
+      "path": "js/transfers/repository.js",
+      "sha256": "09e51b2fa76b3122b45b9adbbb6c3bada707f62c078fd916dd20070707caef02"
+    },
+    {
+      "path": "js/transfers/runtime.js",
+      "sha256": "051aaac8af5e1e46eab4db4db88845431706f70a1316f9a9e8c46bb2362511f6"
     },
     {
       "path": "js/weekly/model.js",
@@ -356,7 +376,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "1bb180f832d5d5e05e08f196792ca8227fa8e70a9d834f78b04de65d2fb23614"
+      "sha256": "aae2c037fa465f1629dda6dedbba8d33e5d45a09c116f0131fc164ecf7d8b4c1"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

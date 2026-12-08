@@ -7,3 +7,21 @@
 .memo-workspace:has(.memo-detail) .memo-categories { display:none; }
 @media(max-height:450px) { .memo-workspace { --memo-category-height:45px; } .memo-categories { padding-block:4px; } .memo-categories button { min-height:36px; padding-block:3px; } }
 :root[data-kind="light"] .memo-categories button[aria-selected="true"] { color:#fff; }
+
+/* Collections share a row; sorting is a separate icon action. */
+.memo-action-row { align-items:center; justify-content:space-between; }
+.memo-collections { display:flex; gap:5px; min-width:0; }
+.memo-collections button { padding-inline:10px; white-space:nowrap; }
+.memo-collections button[aria-pressed="true"] { box-shadow:inset 0 -3px var(--paper-orange,var(--accent)); font-weight:650; }
+.memo-action-row .memo-sort-icon { flex:none; display:flex; justify-content:center; align-items:center; width:44px; padding:0; }
+.record-move-options { display:flex; flex-direction:column; gap:12px; }
+.record-move-options button { min-height:48px; }
+.record-move-status { color:var(--fg); white-space:pre-wrap; }
+
+#record-transfer-notice { flex:none; display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:13px; color:var(--fg); background:var(--bg); border-bottom:1px solid rgb(var(--ov)/.2); }
+#record-transfer-notice[hidden] { display:none; }
+#record-transfer-notice span { flex:1; min-width:0; }
+#record-transfer-notice button { flex:none; min-height:44px; border:1px solid rgb(var(--ov)/.2); border-radius:8px; background:var(--surface); color:var(--fg); }
+
+/* Keep an externally arriving notice out of an editor's fixed viewport. */
+body:has(.memo-detail,.ink-detail,.modal-backdrop) #record-transfer-notice { display:none; }

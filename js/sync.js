@@ -9,6 +9,7 @@ import { keyOf, toPatch, mealSet, coalesceOperations, isGoalOperation } from "./
 export { mergePatch } from "./sync-operations.js";
 import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
+import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
 import { sendInkDocument } from "./ink/transport.js";
 
 async function send(op) {
@@ -46,6 +47,8 @@ const revisions = new Map();
 const staging = new Map();
 const sendTimers = new Map();
 export function revision(key) { return revisions.get(key) || 0; }
+// Invalidate reads begun before an acknowledged cross-feature move. No new writes.
+export function invalidateRecordReads(keys) { for (const key of keys) revisions.set(key, revision(key) + 1); }
 export function queue(op, delayMs = 0, { durableRecovery = false } = {}) {
   const key = keyOf(op);
   revisions.set(key, revision(key) + 1);
@@ -165,6 +168,7 @@ export async function pendingKeys() {
     const k = keyOf(it.op);
     if (k) set.add(k);
   }
+  if (globalThis.localStorage) for (const key of readRecordTransferProtectedKeys(globalThis.localStorage)) set.add(key);
   return set;
 }
 

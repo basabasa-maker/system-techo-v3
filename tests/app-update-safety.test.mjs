@@ -191,3 +191,14 @@ test('failed ink recovery read blocks reload rather than treating the store as e
 test('a drawing becoming dirty while outbox is checked still prevents app reload',async()=>{
   const pending=new Set();const {guard}=fixture({inkRecoveryIds:async()=>pending,outboxCount:async()=>{pending.add('late-stroke');return 0;}});await assert.rejects(guard(),/未送信/);
 });
+
+test('an incomplete record move blocks application reload and leaves its recovery intact', async () => {
+  const protectedKeys = new Set(['memo:original','task:destination']);
+  const {guard} = fixture({recordTransferKeys: () => protectedKeys});
+  await assert.rejects(guard(), /移動|未送信/);
+  assert.deepEqual([...protectedKeys], ['memo:original','task:destination']);
+});
+test('unreadable record move recovery fails closed before reload', async () => {
+  const {guard} = fixture({recordTransferKeys: () => { throw new Error('移動の復旧情報が壊れています'); }});
+  await assert.rejects(guard(), /移動/);
+});

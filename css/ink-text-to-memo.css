@@ -1,0 +1,14 @@
+.ink-text-to-memo-modal .ink-text-import-dialog { width:min(640px,100%); max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px); }
+.ink-text-to-memo-modal .modal-body { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.ink-text-to-memo-modal .ink-import-help,.ink-import-image-area p { font-size:14px; line-height:1.65; margin:0 0 10px; }
+.ink-import-image-area { padding:10px; border:1px solid rgb(var(--ov) / .2); border-radius:10px; margin-bottom:14px; }
+#ink-text-preview { display:block; width:100%; height:auto; max-height:420px; object-fit:contain; background:#fff; margin:8px 0; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto; }
+#ink-import-image-share,#ink-import-image-save { display:inline-block; margin:4px 0; text-decoration:none; }
+#ink-import-image-status,#ink-import-status { overflow-wrap:anywhere; font-size:13px; line-height:1.6; margin:8px 0; }
+#ink-import-text { width:100%; min-height:140px; font-size:16px; line-height:1.6; resize:vertical; }
+.ink-text-to-memo-modal footer { flex:none; justify-content:flex-end; gap:12px; }
+.ink-text-to-memo-modal [hidden] { display:none!important; }
+@media(max-height:450px) { #ink-text-preview {max-height:220px;} .ink-text-to-memo-modal .modal-body {padding-block:10px;} }
+
+.ink-import-native-help { font-size:13px; line-height:1.6; margin-bottom:8px; }
+.ink-import-native-help summary { min-height:36px; display:list-item; cursor:pointer; }
