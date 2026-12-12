@@ -1,6 +1,6 @@
 {
   "version": "1.5.0",
-  "build": "20261212-224240",
+  "build": "20261212-233810",
   "assets": [
     {
       "path": "app-release.json",
@@ -32,7 +32,7 @@
     },
     {
       "path": "css/ink.css",
-      "sha256": "7e7e67dd8bd8a4741480f7eba7bc72e182c62da53efa84f9a4f089317f9479d8"
+      "sha256": "61e134a984197ced9b359deb01615d8b37db3d1763e538cf78a3d9eac430d1ec"
     },
     {
       "path": "css/memo-editor.css",
@@ -52,7 +52,7 @@
     },
     {
       "path": "css/style.css",
-      "sha256": "88ca5f38f50dbc6e1444ba083d739cbbb88096a38967d8db5746e915fe724641"
+      "sha256": "90bbaa8caadbc44f1ddcb0f867a681406289282d77650dfecf678066403571e0"
     },
     {
       "path": "css/task-workspace.css",
@@ -64,7 +64,7 @@
     },
     {
       "path": "css/workspace.css",
-      "sha256": "064aef4079cb5b5ffe455ef9bc1a6933b757802a9d65aa13d886886577a189df"
+      "sha256": "b6a11391b8402a805a56a7eab291c162a8e39f466c548e8600de9959be757b4f"
     },
     {
       "path": "icons/eraser.png",
@@ -92,7 +92,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "20c24a2ad0f79cbf993c5f1ffb5ed8997b4d56ab9e10b36bc8fad5d78c50159f"
+      "sha256": "272e346f5363942dfa38cc3f6f74fc008fc6129cb2047748484b9999a8da57af"
     },
     {
       "path": "js/app-runtime.js",
@@ -244,7 +244,7 @@
     },
     {
       "path": "js/memo/viewport.js",
-      "sha256": "80f0a0724272dd21c81a753077cfbfa39cfd7c77ba4f30f3d2b5c6a35470e364"
+      "sha256": "2e3a419457e2bc7815cd636b424add0e56ea157a81fd618ca2cd6beb4632e24f"
     },
     {
       "path": "js/memo-workspace.js",
@@ -368,7 +368,7 @@
     },
     {
       "path": "js/workspace/host.js",
-      "sha256": "4ba0b696423a53cb23a040132b3554f71e39681d6b2941efce239dc21ba32d15"
+      "sha256": "a6c70c851856279ab32f0420447dcbeeac677e594b2afdaeabab2edcf68b22f7"
     },
     {
       "path": "js/workspace/preferences.js",
@@ -400,7 +400,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "33f0e75fee781dd6d702a85a430d39aff437a41243cc21bbd4e4e455f7561b4c"
+      "sha256": "b2def09a4b05c1b1da8e4d1e780cd89927a595e474aa1939eee674c9d604fa3d"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

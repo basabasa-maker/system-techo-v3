@@ -66,9 +66,12 @@ export function initWorkspaceHost(){
    healthAdapter:{getView:()=>api(side)?.getHealthView()||{message:'画面を準備しています…',pending:false,saving:true,enabled:false,inspectAvailable:false},cancel:()=>api(side)?.cancelHealth(),resume:()=>api(side)?.resumeHealth()},
   });
  });
- const sizeToViewport=()=>{const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;shell.style.height=Math.max(160,bottom)+'px';};
+ const sizeToViewport=()=>{const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;shell.style.height=Math.max(0,bottom)+'px';};
  window.addEventListener('resize',()=>{sizeToViewport();paint();});
+ window.addEventListener('orientationchange',()=>{sizeToViewport();paint();});
+ window.addEventListener('pageshow',()=>{sizeToViewport();paint();});
  window.visualViewport?.addEventListener('resize',sizeToViewport);
+ window.visualViewport?.addEventListener('scroll',sizeToViewport);
  sizeToViewport();
  window.addEventListener('workspace-settings-change',()=>{preferences=readWorkspacePreferences();paint();});
  window.addEventListener('storage',event=>{

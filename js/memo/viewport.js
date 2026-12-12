@@ -11,18 +11,23 @@ export function bindMemoViewport(detail) {
     const top = Math.max(0, globalThis.document.getElementById("scroll-container")?.offsetTop || 0);
     const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
     detail.style.top = top + "px";
-    detail.style.height = Math.max(120, bottom - top) + "px";
+    detail.style.height = Math.max(0, bottom - top) + "px";
+    detail.classList.toggle("memo-compact", bottom - top < 300);
     detail.classList.toggle("memo-keyboard-open", !!viewport && window.innerHeight - viewport.height > 120);
   };
   const request = () => { if (!frame) frame = requestAnimationFrame(measure); };
   measure();
   viewport?.addEventListener("resize", request);
+  viewport?.addEventListener("scroll", request);
   window.addEventListener("resize", request);
   window.addEventListener("orientationchange", request);
+  window.addEventListener("pageshow", request);
   return () => {
     cancelAnimationFrame(frame);
     viewport?.removeEventListener("resize", request);
+    viewport?.removeEventListener("scroll", request);
     window.removeEventListener("resize", request);
     window.removeEventListener("orientationchange", request);
+    window.removeEventListener("pageshow", request);
   };
 }

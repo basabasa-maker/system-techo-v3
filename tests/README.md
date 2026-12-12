@@ -257,5 +257,7 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 
 `WORKSPACE_ENGINE=webkit` 等のエンジン変数は各ファイル冒頭を参照し、`PLAYWRIGHT_PATH` / `PLAYWRIGHT_BROWSERS_PATH` を設定する。既存の機能別UI回帰は単独ペインURLへ更新し、親ホストの検証と分ける。部品試験が2画面の実機試験済みであるとは扱わない。
 
+同じroot試験の`WORKSPACE_TEST='full viewport'`で全面表示の6ケースを絞り込める。縦横/短高/狭幅/2画面の寸法、四辺の合成安全域、合成visualViewportの移動・復帰、メモ本文と自由帳の筆跡保持を検証する。OSホームや実機ディスプレイ制御の試験ではない。
+
 
 `UPDATE_SW_WORKSPACE_MIGRATION=1 node tests/app-update-service-worker.cjs` は公開済み1.4.0の実Gitコードから1.5.0候補への更新、オフライン起動、不正後続版の拒否と記録保持を確認する。fixture内のbuildだけを試験用に変更し、個人の記録APIは合成応答へ差し替える。

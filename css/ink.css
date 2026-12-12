@@ -1,5 +1,5 @@
 /* Ink uses a fixed paper surface below the shared header; only paper scrolls. */
-.ink-tab { padding:12px 14px 96px; max-width:1100px; margin:auto; }
+.ink-tab { padding:12px 14px 96px; width:100%; min-width:0; }
 .ink-list-controls { display:flex; gap:10px; margin:0 0 16px; }
 .ink-list-controls input { flex:1; min-width:0; }
 .ink-list-controls input,.ink-list-controls select { font:inherit; font-size:16px; min-height:44px; border:1px solid rgb(var(--ov) / .2); border-radius:12px; padding:8px 10px; background:var(--surface); color:var(--fg); }
@@ -21,7 +21,7 @@
 .ink-button.ink-danger { color:#b92d36; }
 .ink-color-label { display:flex; align-items:center; gap:4px; font-size:13px; }
 .ink-color-label input { width:34px; height:36px; padding:2px; background:transparent; border:0; }
-.ink-workspace { flex:1 1 0; min-height:50px; position:relative; overflow:hidden; background:#d9dddf; }
+.ink-workspace { flex:1 1 0; min-height:0; position:relative; overflow:hidden; background:#d9dddf; }
 #ink-canvas-host { height:100%; min-height:0; overflow:auto; overscroll-behavior:contain; }
 #ink-text { width:100%; height:100%; resize:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; border:0; border-radius:0; padding:0 16px 64px; font:17px/32px -apple-system,BlinkMacSystemFont,sans-serif; background:#fffefa; color:#172b4d; outline-offset:-3px; }
 #ink-text.ink-ruled-text { background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#d4dce1 31px,#d4dce1 32px); background-origin:content-box; background-attachment:local; }
@@ -39,4 +39,4 @@
 @media(max-height:450px) { .ink-scribble-help {padding-block:2px;} }
 
 .ink-space-help { margin:0; padding:5px 12px; color:var(--paper-sub); font-size:12px; line-height:18px; }
-@media(max-height:450px) { .ink-space-help {display:none;} }
+@media(max-height:450px) { .ink-space-help,.ink-scribble-help {display:none;} }
