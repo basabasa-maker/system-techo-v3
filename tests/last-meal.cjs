@@ -1,3 +1,4 @@
+const {openHabitControls}=require('./helpers/habit-controls.cjs');
 // Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Synthetic API and isolated browser only. Never contacts production GAS.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -100,7 +101,7 @@ async function scenario(name,fn){
   assert.deepEqual(days,beforeDays,'all meal dates remain unchanged');
  });
  await scenario('ordinary entry and date navigation do not import meals',async({page,gets,posts})=>{
-  await page.locator('#h-prev').click();await delay(100);await page.locator('#h-next').click();await delay(100);
+  await openHabitControls(page);await page.locator('#h-prev').click();await delay(100);await openHabitControls(page);await page.locator('#h-next').click();await delay(100);
   await page.locator('[data-tab="task"]').click();await page.locator('[data-tab="habit"]').click();await delay(150);
   assert.equal(gets.filter(p=>p.type==='meal_month').length,0);assert.equal(autoPosts(posts).length,0);assert.equal(await field(page).inputValue(),'18:15');
  });
@@ -127,7 +128,7 @@ async function scenario(name,fn){
  await scenario('late meal read cannot write after selected day changes',async({page,opts,gets,posts,values})=>{
   opts.mealDelay=450;await refresh(page);await until(()=>Promise.resolve(gets.some(p=>p.type==='meal_month')),'meal read starts');
   // Keyboard activation changes date while the existing pointer-blocking spinner is visible.
-  await page.locator('#h-prev').press('Enter');await delay(650);
+  await openHabitControls(page,{keyboard:true});await page.locator('#h-prev').press('Enter');await delay(650);
   assert.equal(await field(page).inputValue(),'17:15');assert.equal(values[TODAY].lastMeal,'18:15');assert.equal(autoPosts(posts).length,0);
  });
  await scenario('late meal read cannot write after tab changes',async({page,opts,gets,posts,values})=>{

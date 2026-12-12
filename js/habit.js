@@ -22,6 +22,7 @@ import { todayYmd, addDaysYmd, parseYmd, pad2 } from "./date-util.js";
 import { enableLongPressReorder, justDragged } from "./reorder.js";
 import { getWorkspacePaneId, acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite } from "./workspace/session.js";
 import { loadRange, renderCharts, renderHistory, RANGES, getRangeDays, setRangeDays } from "./habit-stats.js";
+import { habitToolbarHTML, bindHabitToolbar } from "./habit/toolbar.js";
 
 const state = {
   date: todayYmd(),
@@ -29,6 +30,7 @@ const state = {
   values: {},
   editMode: false,
   sub: "input", // input | chart | hist
+  controlsOpen: false, // view-local; never part of saved habit records
 };
 
 let rootEl = null;
@@ -216,15 +218,27 @@ function itemHtml(item) {
     </li>`;
 }
 
-function subTabsHtml() {
-  const t = (id, label) => `<button class="habit-sub ${state.sub === id ? "on" : ""}" data-sub="${id}">${label}</button>`;
-  return `<div class="habit-subtabs">${t("input", "入力")}${t("chart", "グラフ")}${t("hist", "履歴")}</div>`;
+function toolbarHtml() {
+  return habitToolbarHTML({open:state.controlsOpen,sub:state.sub,date:state.date,dateLabel:dateTitle(state.date),editMode:state.editMode,ranges:RANGES,rangeDays:getRangeDays()});
+}
+
+function captureToolbarOpen() {
+  const toolbar=rootEl?.querySelector('details.habit-toolbar');
+  if(toolbar?.isConnected)state.controlsOpen=toolbar.open;
+}
+
+function closeToolbar() {
+  state.controlsOpen=false;
+  const toolbar=rootEl?.querySelector('details.habit-toolbar');
+  if(toolbar)toolbar.open=false;
 }
 
 function bindSubTabs() {
+  bindHabitToolbar(rootEl,{onOpenChange:open=>{state.controlsOpen=open;}});
   rootEl.querySelectorAll(".habit-sub").forEach((b) => {
     b.addEventListener("click", () => {
       if (!flushTextInputs()) return;
+      closeToolbar();
       state.sub = b.dataset.sub;
       state.editMode = false;
       paint();
@@ -234,13 +248,15 @@ function bindSubTabs() {
 
 let statsSeq = 0;
 async function paintStats() {
+  captureToolbarOpen();
   const seq = ++statsSeq;
   const view = rootEl;
-  const rangeHtml = `<div class="habit-ranges">${RANGES.map((r) => `<button class="habit-range ${getRangeDays() === r.days ? "on" : ""}" data-days="${r.days}">${r.label}</button>`).join("")}</div>`;
-  rootEl.innerHTML = `<div class="habit-tab">${subTabsHtml()}${rangeHtml}<div id="habit-stats" class="habit-stats"><p class="empty-hint">読み込み中…</p></div></div>`;
+  rootEl.innerHTML = `<div class="habit-tab">${toolbarHtml()}<div id="habit-stats" class="habit-stats"><p class="empty-hint">読み込み中…</p></div></div>`;
   bindSubTabs();
   rootEl.querySelectorAll(".habit-range").forEach((b) => {
     b.addEventListener("click", () => {
+      if (!flushTextInputs()) return;
+      closeToolbar();
       setRangeDays(Number(b.dataset.days));
       paintStats();
     });
@@ -252,6 +268,7 @@ async function paintStats() {
   if (sub === "chart") renderCharts(box, state.items, data);
   else {
     renderHistory(box, state.items, data, (ymd) => {
+      closeToolbar();
       state.date = ymd;
       state.sub = "input";
       state.values = loadDay(ymd);
@@ -263,6 +280,7 @@ async function paintStats() {
 
 function paint() {
   if (!rootEl?.isConnected || !flushTextInputs()) return;
+  captureToolbarOpen();
   textInputs = [];
   if (state.sub !== "input") {
     paintStats();
@@ -271,14 +289,7 @@ function paint() {
   healthPaintPending = false;
   rootEl.innerHTML = `
     <div class="habit-tab">
-      ${subTabsHtml()}
-      <div class="habit-nav">
-        <button id="h-prev" class="habit-nav-btn" aria-label="前の日">‹</button>
-        <div class="habit-date">${dateTitle(state.date)}</div>
-        <button id="h-next" class="habit-nav-btn" aria-label="次の日">›</button>
-        <button id="h-today" class="habit-today">今日</button>
-        <button id="h-edit" class="habit-edit-btn">${state.editMode ? "完了" : "編集"}</button>
-      </div>
+      ${toolbarHtml()}
       <section class="habit-card">
         <h2>睡眠</h2>
         <div class="habit-sleep">
@@ -311,6 +322,7 @@ function bind() {
   rootEl.querySelector("#h-edit").addEventListener("click", () => {
     if (!flushTextInputs()) return;
     state.editMode = !state.editMode;
+    closeToolbar();
     paint();
   });
   rootEl.querySelector("#h-add").addEventListener("click", () => openItemEditor(null));

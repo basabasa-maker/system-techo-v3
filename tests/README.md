@@ -263,3 +263,5 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 
 
 `UPDATE_SW_WORKSPACE_MIGRATION=1 node tests/app-update-service-worker.cjs` は公開済み1.4.0の実Gitコードから1.5.0候補への更新、オフライン起動、不正後続版の拒否と記録保持を確認する。fixture内のbuildだけを試験用に変更し、個人の記録APIは合成応答へ差し替える。
+
+習慣の折りたたみは`tests/habit-toolbar-ui.cjs`で初期1行・日付/表示/期間/編集・保存失敗・keyboard/toggle・root2ペインと狭幅を確認する（`HABIT_ENGINE=webkit`で切替）。既存health/last-meal/habit-textは操作前に`helpers/habit-controls.cjs`で展開し、日別記録の保護を維持する。

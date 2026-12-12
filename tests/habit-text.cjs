@@ -1,3 +1,4 @@
+const {openHabitControls}=require('./helpers/habit-controls.cjs');
 // Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Localhost + synthetic fixtures only. No production account or Health data.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -14,10 +15,10 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+(req
 let browser,base,passed=0,failed=0;const cases=[],observations={};
 async function scenario(name,fn){
  if(process.env.HABIT_TEST&&!name.includes(process.env.HABIT_TEST))return;
- let context;
+ let context,page;const errors=[];
  try{
   context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',...(engine==='webkit'?{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1'}:{})});
-  const page=await context.newPage();page.setDefaultTimeout(3500);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page=await context.newPage();page.setDefaultTimeout(3500);page.on('pageerror',e=>errors.push(e.message));
   const posts=[],gets=[],remote=new Map([[TODAY,clone(ORIGINAL)],[PREV,{journal:'前日の記録',count:7,clock:'07:00',future:'other day'}]]);
   let remoteItems=clone(ITEMS);const opts={offline:false,failPosts:false,dayDelay:0,rangeDelay:0};
   await context.route('**/*',async route=>{
@@ -41,7 +42,7 @@ async function scenario(name,fn){
   await fn({page,posts,gets,opts,remote});
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('habit-text:unrelated')),' { "keep":[0,false] } ');
   cases.push({name,result:'passed'});passed++;console.log('PASS',engine,name);
- }catch(e){cases.push({name,result:'failed',error:e.message});failed++;console.log('FAIL',engine,name,e.stack||e.message);}finally{await context?.close();}
+ }catch(e){cases.push({name,result:'failed',error:e.message});failed++;console.log('FAIL',engine,name,e.stack||e.message);if(process.env.HABIT_DIAGNOSTICS&&page){console.log('DIAG',errors,await page.evaluate(()=>({url:location.href,body:document.body.innerText.slice(0,1800),items:localStorage.getItem('sth_v3_habit_items'),tab:localStorage.getItem('sth_v3_active_tab')})));await page.screenshot({path:path.join(output,engine+'-failure.png')});}}finally{await context?.close();}
 }
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
@@ -57,7 +58,7 @@ async function scenario(name,fn){
   observations.textarea=m;assert.equal(m.font,'16px');assert.equal(m.userSelect,'text','native textarea permits selection/copy');assert.equal(m.color,m.foreground,'text uses the existing foreground theme color');assert(m.rows>=3&&m.height<220);assert.deepEqual(await local(page),ORIGINAL);assert.equal(posts.length,0);
  });
  await scenario('editing an existing habit retains unknown metadata',async({page,posts})=>{
-  await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('#e-label').fill('数値を改名');await page.locator('#e-save').click();
+  await openHabitControls(page);await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('#e-label').fill('数値を改名');await page.locator('#e-save').click();
   await until(()=>posts.some(p=>p.type==='habit_items_upsert'),'item edit reaches queue');
   const changed=posts.find(p=>p.type==='habit_items_upsert').items.find(i=>i.id==='count');assert.deepEqual(changed,{...ITEMS[1],label:'数値を改名'});
   assert.deepEqual(await local(page),ORIGINAL);
@@ -77,13 +78,13 @@ async function scenario(name,fn){
   await text(page).dispatchEvent('compositionend');await until(async()=>(await local(page)).journal==='一行目\n二行目','multiline committed');
  });
  await scenario('date and tab switching preserve the edited text and never alter another day',async({page})=>{
-  await text(page).fill('今日だけの文\n続き');await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'前日の記録');
+  await text(page).fill('今日だけの文\n続き');await openHabitControls(page);await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'前日の記録');
   await text(page).fill('前日だけの追記');await page.locator('[data-tab="task"]').click();await page.locator('[data-tab="habit"]').click();assert.equal(await text(page).inputValue(),'前日だけの追記');
-  await page.locator('#h-next').click();assert.equal(await text(page).inputValue(),'今日だけの文\n続き');
+  await openHabitControls(page);await page.locator('#h-next').click();assert.equal(await text(page).inputValue(),'今日だけの文\n続き');
   assert.equal((await local(page,PREV)).journal,'前日だけの追記');assert.equal((await local(page)).count,0);assert.equal((await local(page,PREV)).count,7);
  });
  await scenario('late detached composition/input events stay bound to their original day',async({page})=>{
-  const old=await text(page).elementHandle();await page.locator('#h-prev').click();await text(page).waitFor();
+  const old=await text(page).elementHandle();await openHabitControls(page);await page.locator('#h-prev').click();await text(page).waitFor();
   await old.evaluate(el=>{el.value='遅れて確定した元の日の文';el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'文',isComposing:true}));el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));});
   await until(async()=>(await local(page)).journal==='遅れて確定した元の日の文','old day text is retained');assert.equal((await local(page,PREV)).journal,'前日の記録');assert.equal(await text(page).inputValue(),'前日の記録');
  });
@@ -94,14 +95,14 @@ async function scenario(name,fn){
  });
  await scenario('pending daily writes survive history range loading',async({page,opts})=>{
   opts.failPosts=true;await page.evaluate(async({date})=>{const key='sth_v3_habitday_'+date;const v=JSON.parse(localStorage.getItem(key));v.journal='未送信の本文';localStorage.setItem(key,JSON.stringify(v));await(await import('/js/sync.js')).queue({type:'habit_day_upsert',payload:{date,set:{journal:v.journal},del:[]}});},{date:TODAY});
-  await page.locator('[data-sub="hist"]').click();await page.locator('.hist-row').first().waitFor();assert.equal((await local(page)).journal,'未送信の本文');
+  await openHabitControls(page);await page.locator('[data-sub="hist"]').click();await page.locator('.hist-row').first().waitFor();assert.equal((await local(page)).journal,'未送信の本文');
  });
  await scenario('in-flight history GET cannot overwrite a newly saved text value',async({page,opts,remote})=>{
   opts.rangeDelay=800;await page.evaluate(()=>{window.habitRange=import('/js/habit-stats.js').then(m=>m.loadRange());});await delay(80);
   await text(page).fill('範囲取得より新しい本文');await until(()=>remote.get(TODAY).journal==='範囲取得より新しい本文','new value sent');await page.evaluate(()=>window.habitRange);assert.equal((await local(page)).journal,'範囲取得より新しい本文');
  });
  await scenario('history safely displays text and its line breaks',async({page,remote})=>{
-  remote.get(TODAY).journal='<b>文字</b>\n二行目';await page.locator('[data-sub="hist"]').click();const row=page.locator('.hist-row[data-date="'+TODAY+'"]');await row.waitFor();
+  remote.get(TODAY).journal='<b>文字</b>\n二行目';await openHabitControls(page);await page.locator('[data-sub="hist"]').click();const row=page.locator('.hist-row[data-date="'+TODAY+'"]');await row.waitFor();
   assert((await row.textContent()).includes('<b>文字</b>\n二行目'));assert.equal(await row.locator('b').count(),0);assert(['pre-wrap','break-spaces'].includes(await row.locator('.hist-text').evaluate(el=>getComputedStyle(el).whiteSpace)));
  });
  await scenario('offline text and unrelated fields survive reload then replay',async({page,opts,remote})=>{
@@ -125,16 +126,16 @@ async function scenario(name,fn){
   await page.evaluate(()=>{const add=IDBObjectStore.prototype.add;IDBObjectStore.prototype.add=function(v,...rest){if(this.name==='outbox'&&v?.op?.type==='habit_day_upsert')throw new DOMException('synthetic enqueue failure','UnknownError');return add.call(this,v,...rest);};});
   if(erase)await page.locator('[data-id="journal"] .habit-clear').click();else await text(page).fill('キュー失敗後も残す本文');
   await until(async()=>erase?!Object.hasOwn(await local(page),'journal'):(await local(page)).journal==='キュー失敗後も残す本文','local text edit is preserved before leaving');
-  await page.locator('[data-tab="task"]').click();await page.reload();await page.locator('[data-tab="habit"]').click();await text(page).waitFor();await delay(1100);
+  await page.locator('[data-tab="task"]').click();await page.reload();await page.locator('.task-tab').waitFor();await page.locator('[data-tab="habit"]').click();await text(page).waitFor();await delay(1100);
   const current=await local(page);if(erase)assert(!Object.hasOwn(current,'journal'),'old GET must not resurrect cleared text');else assert.equal(current.journal,'キュー失敗後も残す本文','old GET must not overwrite locally saved text');
   await until(()=>erase?!Object.hasOwn(remote.get(TODAY),'journal'):remote.get(TODAY).journal==='キュー失敗後も残す本文','recovery replays only the protected text patch');
   assert.equal(current.count,0);assert.equal(current.clock,'08:30');
  });
  await scenario('additional local cache failure blocks date and tab departure without losing the field',async({page})=>{
   await text(page).waitFor();await page.evaluate(({date})=>{window.failedTextNode=document.querySelector('textarea');const original=Storage.prototype.setItem;window.restoreHabitTextStorage=()=>Storage.prototype.setItem=original;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==='sth_v3_habitday_'+date)throw new DOMException('synthetic quota','QuotaExceededError');return original.call(this,k,v);};},{date:TODAY});
-  await text(page).fill('離脱前に残す本文');await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'離脱前に残す本文');
+  await text(page).fill('離脱前に残す本文');await openHabitControls(page);await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'離脱前に残す本文');
   await page.locator('[data-tab="task"]').click();assert(await text(page).evaluate(el=>el===window.failedTextNode&&el.isConnected));assert.equal(await page.locator('[data-tab="habit"].active').count(),1);
-  await page.evaluate(()=>window.restoreHabitTextStorage());await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'前日の記録');assert.equal((await local(page)).journal,'離脱前に残す本文');
+  await page.evaluate(()=>window.restoreHabitTextStorage());await openHabitControls(page);await page.locator('#h-prev').click();assert.equal(await text(page).inputValue(),'前日の記録');assert.equal((await local(page)).journal,'離脱前に残す本文');
  });
  await scenario('additional no-op textarea preserves raw CRLF leading blank lines and whitespace',async({page,posts,remote})=>{
   const body='\n先頭を空行にする\r\n末尾空白  \r\n\r\n';remote.get(TODAY).journal=body;
@@ -150,7 +151,7 @@ async function scenario(name,fn){
   await until(()=>remote.get(TODAY).journal==='文章の最終値','debounced text reaches server');assert.deepEqual(posts.filter(p=>p.type==='habit_day_upsert').map(p=>p.set),[{journal:'文章の最終値'}]);
  });
  await scenario('additional changing an old numeric item to text keeps its zero until the user edits',async({page,posts})=>{
-  await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('#e-type').selectOption('text');await page.locator('#e-save').click();
+  await openHabitControls(page);await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('#e-type').selectOption('text');await page.locator('#e-save').click();
   const field=page.locator('[data-id="count"] textarea');await field.waitFor();assert.equal(await field.inputValue(),'0');await field.focus();await field.blur();assert.equal((await local(page)).count,0);
   assert.equal(posts.filter(p=>p.type==='habit_day_upsert').length,0);const cached=await page.evaluate(()=>JSON.parse(localStorage.getItem('sth_v3_habit_items')).find(i=>i.id==='count'));assert.equal(cached.unknown,'keep');assert.equal(cached.type,'text');
  });
@@ -197,10 +198,10 @@ async function scenario(name,fn){
  await scenario('image icon selected on a new text item survives reopening its editor',async({page})=>{
   await page.locator('#h-add').click();await page.locator('[data-ic="habit-image:writing"]').click();await page.locator('#e-label').fill('画像付きの文章');await page.locator('#e-type').selectOption('text');await page.locator('#e-save').click();
   const item=await page.evaluate(()=>JSON.parse(localStorage.getItem('sth_v3_habit_items')).find(i=>i.label==='画像付きの文章'));assert.equal(item.icon,'habit-image:writing');assert.equal(item.type,'text');
-  await page.locator('#h-edit').click();await page.locator('[data-id="'+item.id+'"] .habit-label').click();assert.equal(await page.locator('[data-ic="habit-image:writing"].sel').count(),1);assert.equal(await page.locator('#e-type').inputValue(),'text');await page.locator('#e-cancel').click();assert.deepEqual(await local(page),ORIGINAL);
+  await openHabitControls(page);await page.locator('#h-edit').click();await page.locator('[data-id="'+item.id+'"] .habit-label').click();assert.equal(await page.locator('[data-ic="habit-image:writing"].sel').count(),1);assert.equal(await page.locator('#e-type').inputValue(),'text');await page.locator('#e-cancel').click();assert.deepEqual(await local(page),ORIGINAL);
  });
  await scenario('image change preserves the existing id metadata and every old daily value',async({page,posts})=>{
-  const previous=await local(page,PREV);await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('[data-ic="habit-image:bicycle"]').click();await page.locator('#e-save').click();
+  const previous=await local(page,PREV);await openHabitControls(page);await page.locator('#h-edit').click();await page.locator('[data-id="count"] .habit-label').click();await page.locator('[data-ic="habit-image:bicycle"]').click();await page.locator('#e-save').click();
   const item=await page.evaluate(()=>JSON.parse(localStorage.getItem('sth_v3_habit_items')).find(i=>i.id==='count'));assert.deepEqual(item,{...ITEMS[1],icon:'habit-image:bicycle'});assert.deepEqual(await local(page),ORIGINAL);assert.deepEqual(await local(page,PREV),previous);assert.equal(posts.filter(p=>p.type==='habit_day_upsert').length,0);
  });
  await scenario('image artwork update reuses all twenty stored IDs without changing records',async({page,opts})=>{
@@ -216,12 +217,12 @@ async function scenario(name,fn){
   observations.iconRowStyles=await rowStyles();
   assert(observations.iconRowStyles.every(s=>s.width===28&&s.height===30&&s.font==='22px'&&s.background==='rgb(255, 255, 255)'),'new and legacy row frames share white backgrounds and existing 22px type');
   for(const kind of ['navy','cream']){await page.evaluate(async kind=>(await import('/js/theme.js')).applyTheme(kind),kind);await page.screenshot({path:path.join(output,engine+'-icon-rows-'+kind+'.png')});}
-  await page.locator('#h-edit').click();assert.deepEqual(await rowStyles(),observations.iconRowStyles,'edit mode preserves the same icon dimensions');
+  await openHabitControls(page);await page.locator('#h-edit').click();assert.deepEqual(await rowStyles(),observations.iconRowStyles,'edit mode preserves the same icon dimensions');
   assert.equal(await page.evaluate(()=>localStorage.getItem('sth_v3_habit_items')),stored,'existing twenty IDs and unknown metadata are byte-for-byte unchanged');
   assert.deepEqual(await local(page),original);assert.deepEqual(await local(page,PREV),previous);
  });
  await scenario('late text session cannot replace a newer checkbox value after changing its type',async({page})=>{
-  const old=await text(page).elementHandle();await page.locator('#h-edit').click();await page.locator('[data-id="journal"] .habit-label').click();await page.locator('#e-type').selectOption('check');await page.locator('#e-save').click();
+  const old=await text(page).elementHandle();await openHabitControls(page);await page.locator('#h-edit').click();await page.locator('[data-id="journal"] .habit-label').click();await page.locator('#e-type').selectOption('check');await page.locator('#e-save').click();
   await page.locator('[data-id="journal"] .habit-check').click();await until(async()=>(await local(page)).journal===true,'new checkbox value is saved');
   await old.evaluate(el=>{el.value='型変更前からの遅い文章';el.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true}));el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));});
   observations.changedTypeLateEvent={value:(await local(page)).journal};assert.equal((await local(page)).journal,true,'old text session cannot replace the newly recorded checkbox value');

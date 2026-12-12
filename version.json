@@ -1,6 +1,6 @@
 {
   "version": "1.5.0",
-  "build": "20261213-003315",
+  "build": "20261213-005518",
   "assets": [
     {
       "path": "app-release.json",
@@ -21,6 +21,10 @@
     {
       "path": "css/habit-text.css",
       "sha256": "962a538c94a13a604fd9f9059f38c5bb82a86e14c3072f49b62b5d198a33788e"
+    },
+    {
+      "path": "css/habit-toolbar.css",
+      "sha256": "adfd36003f872c82eefd210b01165c4f564436309eb9c5dd726db526c795a18c"
     },
     {
       "path": "css/health.css",
@@ -108,7 +112,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "87e27d162caf19c70c603ae83034fcf0a0b2b70378d8006621cea83b409f8a71"
+      "sha256": "d78d3ddde6c0514c30c5832f515491e61f4cfb3507bbee6f5ba443fc6a91aeb1"
     },
     {
       "path": "js/app-runtime.js",
@@ -183,12 +187,16 @@
       "sha256": "5d1a99724b631a8678b0e80cd8c5595f147c51342992c5eb6ee376f514548f4c"
     },
     {
+      "path": "js/habit/toolbar.js",
+      "sha256": "96493b64d58e916a8eb872c1e71eca231a41c6ddbdc8f088b5a5afb110bb4633"
+    },
+    {
       "path": "js/habit-stats.js",
       "sha256": "c5bf560e66f4cd19ebefae2cca329fec3fa8837e695bb622917f770482042bf5"
     },
     {
       "path": "js/habit.js",
-      "sha256": "a7673bc1b49915d7462809c5fa0528c1edbc1b6669f91926e4f96d8fcb3e48d7"
+      "sha256": "10c25f311d4ebe21e9e32027c6ce2cc24959cbf1549438562c56e9bb6a602c74"
     },
     {
       "path": "js/health/bridge.js",
@@ -448,7 +456,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "e709429e25b320d33d09a76a3ba6c09242a4c36e19b3d8104cba1f6998454034"
+      "sha256": "f219af676892eddec78c0f56499a5539d70289854aea0a3191ddd5fbc348649d"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

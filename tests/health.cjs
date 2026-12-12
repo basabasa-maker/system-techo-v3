@@ -1,3 +1,4 @@
+const {openHabitControls}=require('./helpers/habit-controls.cjs');
 // Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated browser + synthetic GAS only. Never accesses HealthKit or production data.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -221,9 +222,9 @@ async function scenario(name,fn,{enabled=true,verified=true}={}){
   assert.equal(habitWrites(posts).length,0);assert.deepEqual(values,server);assert.deepEqual(await storedHealthSnapshot(page),before);
  });
  await scenario('step observation cannot replace an existing request or start outside Habit input',async({page,posts,opts})=>{
-  await page.locator('[data-sub="chart"]').click();await openHealthTools(page);
+  await openHabitControls(page);await page.locator('[data-sub="chart"]').click();await openHealthTools(page);
   assert.equal(await page.locator('#settings-inspect-steps').isEnabled(),false);await closeHealthTools(page);
-  await page.locator('[data-sub="input"]').click();opts.healthStatus='waiting';
+  await openHabitControls(page);await page.locator('[data-sub="input"]').click();opts.healthStatus='waiting';
   const request=await begin(page,posts),launches=await page.evaluate(()=>window.testShortcutLaunches.length);
   await openHealthTools(page);assert.equal(await page.locator('#settings-inspect-steps').isEnabled(),false);
   assert.equal(await page.evaluate(async()=>(await import('/js/habit.js')).inspectHealthSteps()),false);
@@ -452,7 +453,7 @@ async function scenario(name,fn,{enabled=true,verified=true}={}){
   assert.deepEqual(metricWrites(posts).map(p=>p.set),[{bodyFat:21.2,kcal:420,steps:8040}]);
  });
  await scenario('late Health result does not write while another date is displayed',async({page,opts,posts,values})=>{
-  opts.readDelay=600;await begin(page,posts);await page.locator('#h-next').press('Enter');await delay(900);
+  opts.readDelay=600;await begin(page,posts);await openHabitControls(page,{keyboard:true});await page.locator('#h-next').press('Enter');await delay(900);
   assert.equal(habitWrites(posts).length,0);assert.deepEqual(values,initialValues);
  });
  await scenario('late Health result does not write over another tab',async({page,opts,posts,values})=>{
