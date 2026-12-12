@@ -18,6 +18,7 @@ import { createMemoRepository } from "./memo/repository.js";
 import { readShoppingTransferProtectedIds } from "./shopping/transfer-repository.js";
 import { uploadFile, loadAttachment, hasPendingUploads } from "./memo/attachments.js";
 import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
+import { acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite, getWorkspacePaneId } from "./workspace/session.js";
 import * as store from "./store.js";
 import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
@@ -45,6 +46,12 @@ const memoRepository = createMemoRepository({
   loadMemo: findEntry,
 });
 
+export function setMemoInitialCollection(value) {
+  if (!rootEl && !detailSession && ['memo','idea','archive'].includes(value)) state.collection=value;
+}
+export function refreshMemoFromCache() {
+  if (rootEl?.isConnected && state.view==='list' && !detailSession) paintBody();
+}
 export function renderMemoTab(container) {
   if (disposeDetail() === false) return;
   rootEl = container;
@@ -72,6 +79,11 @@ function paintRoot() {
   if (!rootEl?.isConnected) return;
   if (disposeDetail() === false) return;
   if (state.view === "detail") {
+    const entry=currentEntry();
+    if (entry && !acquireWorkspaceEdit('memo:'+entry.id)) {
+      toast('このメモはもう片方の画面で編集中です。そちらを閉じてから開いてください。','warn');
+      state.view='list';state.detailId=null;state.draft=null;paintRoot();return;
+    }
     rootEl.innerHTML = renderDetail();
     bindDetail();
     return;
@@ -226,7 +238,7 @@ async function onReorderMemos(ids) {
   ids.forEach((id, i) => {
     const en = findEntry(id);
     if (!en) return;
-    if (readRecordTransferProtectedKeys(localStorage).has('memo:'+id)) return;
+    if (readRecordTransferProtectedKeys(localStorage).has('memo:'+id) || !canWorkspaceWrite('memo:'+id)) return;
     const order = (i + 1) * 10;
     if (Number(en.sort_order) !== order) {
       const next = { ...en, sort_order: order, updated_at: nowJst() };
@@ -450,6 +462,7 @@ function memoRuled() {
 function disposeDetail() {
   const session = detailSession;
   if (!session) return true;
+  if (getWorkspacePaneId() && session.hasPendingAttachments()) { toast('添付の保存が終わってから、このメモを閉じてください。','warn');return false; }
   try {
     // Serialization and the local write run synchronously, so failure keeps
     // the current editor in place instead of discarding unsaved text.
@@ -496,9 +509,11 @@ function bindDetail() {
   let saveRevision = 0;
   let retry = false;
   let editor;
+  let pendingAttachments=0;
   const session = {
     id: entryId,
     persist,
+    hasPendingAttachments:()=>pendingAttachments>0,
     async addAttachment(attachment) {
       if (discarded) return;
       atts = [...atts, attachment];
@@ -512,6 +527,7 @@ function bindDetail() {
       window.removeEventListener("pagehide", onLeave);
       globalThis.document.removeEventListener("visibilitychange", onVisibility);
       editor.destroy();
+      releaseWorkspaceEdit('memo:'+entryId);
     },
     discard() { discarded = true; },
     isComposing: () => composing || editor.isComposing(),
@@ -644,6 +660,7 @@ function bindDetail() {
   });
   async function addFiles(files) {
     for (const file of files) {
+      pendingAttachments++;
       try {
         showSpinner();
         const up = await uploadFile(file);
@@ -659,7 +676,7 @@ function bindDetail() {
           await session.addAttachment(attachment);
         }
       } catch (error) { toast("添付に失敗：" + error.message, "error"); }
-      finally { hideSpinner(); }
+      finally { pendingAttachments--;hideSpinner(); }
     }
   }
   function paintAtts() {
@@ -842,6 +859,7 @@ function openMoveMenu(id, session, isVisible) {
 
 // 書いている最中の自動保存（画面は作り直さない・音も出さない）
 function assertMemoNotMoving(id) {
+  if (!canWorkspaceWrite('memo:'+id)) throw new Error('このメモはもう片方の画面で編集中です。そちらを閉じてから変更してください。');
   if (readRecordTransferProtectedKeys(localStorage).has('memo:'+id)) throw new Error('このメモは移動待ちです。画面上部の「移動を再開」から完了してください。');
 }
 function saveQuiet(entry) {
@@ -919,6 +937,7 @@ function togglePin(id) {
 
 async function inboxEntry(id) {
   try {
+    assertMemoNotMoving(id);
     showSpinner();
     await flushOutbox();
     if (memoRepository.getProtectedIds().has(id) || (await sync.pendingKeys()).has("memo:" + id)) throw new Error("本文の保存が待機中です。通信が戻ってから取り込んでください。");

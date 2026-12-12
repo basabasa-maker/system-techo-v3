@@ -6,6 +6,7 @@
 
 import * as gas from "./gas-client.js";
 import * as sync from "./sync.js";
+import { getWorkspacePaneId } from "./workspace/session.js";
 import {
   MEAL_SLOTS,
   MEAL_TIME_STEP_MIN,
@@ -74,6 +75,12 @@ function escapeHtml(s) {
 
 // ---------- 入口 ----------
 
+export function refreshMealFromCache() {
+  if (!rootEl?.isConnected || document.querySelector('.modal-backdrop')) return;
+  if (document.hasFocus() && rootEl.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')) return;
+  if(state.view==='day')state.slots=loadDay(state.date);
+  paint();
+}
 export function renderMealTab(container) {
   rootEl = container;
   paint();
@@ -200,7 +207,7 @@ function paintDay() {
     const commit = () => {
       state.slots[slot].time = inp.value || "";
       clr.hidden = !inp.value;
-      onChanged(slot);
+      onChanged(slot,'time');
     };
     inp.addEventListener("change", commit);
     clr.addEventListener("click", () => {
@@ -211,7 +218,7 @@ function paintDay() {
   rootEl.querySelectorAll(".meal-text").forEach((ta) => {
     ta.addEventListener("input", () => {
       state.slots[ta.dataset.slot].text = ta.value;
-      onChanged(ta.dataset.slot);
+      onChanged(ta.dataset.slot,'text');
     });
   });
 }
@@ -219,7 +226,11 @@ function paintDay() {
 // ---------- 保存 ----------
 
 // 変えた区分だけを送る（その日をまるごと上書きしない）
-function onChanged(slot) {
+function onChanged(slot,field) {
+  if(getWorkspacePaneId()){
+    const latest=loadDay(state.date);
+    latest[slot]={...latest[slot],[field]:state.slots[slot][field]};state.slots=latest;
+  }
   saveDayLocal(state.date, state.slots);
   sync.queue({ type: "meal_day_upsert", payload: {
     date: state.date, set: { [slot]: { ...state.slots[slot] } },

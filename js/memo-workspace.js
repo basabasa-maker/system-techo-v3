@@ -1,18 +1,20 @@
 // Navigation only: each existing notebook keeps its document store and editor.
-import {renderMemoTab,pullAndRender as pullMemo,disposeMemoTab} from './memo.js';
+import {renderMemoTab,pullAndRender as pullMemo,disposeMemoTab,refreshMemoFromCache} from './memo.js';
+import {scopedViewKey} from './workspace/session.js';
 import {
   renderSketchTab,pullSketch,disposeSketchTab,
   renderHandwritingTab,pullHandwriting,disposeHandwritingTab,
+  refreshSketchFromCache,refreshHandwritingFromCache,
 } from './ink.js';
 
-export const MEMO_CATEGORY_KEY='sth_v3_memo_category';
+export const MEMO_CATEGORY_KEY=scopedViewKey('sth_v3_memo_category');
 const categories=Object.freeze({
-  memo:{label:'メモ',render:renderMemoTab,refresh:pullMemo,dispose:disposeMemoTab},
-  sketch:{label:'自由帳',render:renderSketchTab,refresh:pullSketch,dispose:disposeSketchTab},
-  handwriting:{label:'手書き',render:renderHandwritingTab,refresh:pullHandwriting,dispose:disposeHandwritingTab},
+  memo:{label:'メモ',render:renderMemoTab,refresh:pullMemo,dispose:disposeMemoTab,localRefresh:refreshMemoFromCache},
+  sketch:{label:'自由帳',render:renderSketchTab,refresh:pullSketch,dispose:disposeSketchTab,localRefresh:refreshSketchFromCache},
+  handwriting:{label:'手書き',render:renderHandwritingTab,refresh:pullHandwriting,dispose:disposeHandwritingTab,localRefresh:refreshHandwritingFromCache},
 });
 const valid=value=>Object.hasOwn(categories,value);
-function readCategory(){try{const value=localStorage.getItem(MEMO_CATEGORY_KEY);return valid(value)?value:'memo';}catch{return 'memo';}}
+function readCategory(){try{const value=(localStorage.getItem(MEMO_CATEGORY_KEY) ?? localStorage.getItem('sth_v3_memo_category'));return valid(value)?value:'memo';}catch{return 'memo';}}
 let category=readCategory(),root=null,mounted=null;
 function remember(next){category=next;try{localStorage.setItem(MEMO_CATEGORY_KEY,next);}catch{/* View preferences never block access to documents. */}}
 
@@ -64,3 +66,6 @@ export function disposeMemoWorkspace(){
   if(disposeCategory()===false)return false;
   mounted=null;root=null;return true;
 }
+
+export function configureMemoInitialMode(mode){if(valid(mode)&&!mounted)remember(mode);}
+export function refreshMemoWorkspaceFromCache(){return mounted?categories[mounted].localRefresh():false;}

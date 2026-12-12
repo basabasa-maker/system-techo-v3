@@ -247,3 +247,15 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 - `tests/ink-text-to-memo.cjs`: 自由帳/手書きの確認保存。エンジン切替の環境変数はスクリプト冒頭参照。OSの実Live Text認識・共有画面は検証対象外。
 
 全ブラウザ試験は `PLAYWRIGHT_PATH` と必要な `PLAYWRIGHT_BROWSERS_PATH` を設定し、独立contextで合成データだけを使用する。
+
+
+## アプリ内の左右2画面（1.5.0候補）
+
+`node --test tests/workspace-*.test.mjs` は表示設定、共有送信、隠れたペインも含む更新保護を確認する。
+`tests/workspace-shell.cjs` は通常入口の初期表示・幅変更・設定・再起動・原稿保持を実際のiframeで検証する。
+`tests/workspace-editors.cjs` は同じ記録の左右編集保護と部分更新、`tests/workspace-data-safety.cjs` はWeb Locksあり/なしの実2ペイン送信、`tests/workspace-settings.cjs` は設定保存とHealth委譲を確認する。全て合成データのみ。
+
+`WORKSPACE_ENGINE=webkit` 等のエンジン変数は各ファイル冒頭を参照し、`PLAYWRIGHT_PATH` / `PLAYWRIGHT_BROWSERS_PATH` を設定する。既存の機能別UI回帰は単独ペインURLへ更新し、親ホストの検証と分ける。部品試験が2画面の実機試験済みであるとは扱わない。
+
+
+`UPDATE_SW_WORKSPACE_MIGRATION=1 node tests/app-update-service-worker.cjs` は公開済み1.4.0の実Gitコードから1.5.0候補への更新、オフライン起動、不正後続版の拒否と記録保持を確認する。fixture内のbuildだけを試験用に変更し、個人の記録APIは合成応答へ差し替える。

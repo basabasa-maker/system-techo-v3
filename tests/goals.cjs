@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Independent localhost origin, temporary browser contexts, and synthetic GAS only.
 // Never connects to production GAS, Sheets, normal browser profiles, or external images.
 const http = require('http');
@@ -124,7 +125,7 @@ async function scenario(name, test, initial = seed) {
       }
       localStorage.setItem('sth_v3_active_tab', 'goals');
     }, { initial, legacy, key: CACHE });
-    await page.goto(base);
+    await page.goto(base+'?workspace-pane=left');
     await page.locator('[data-tab="goals"]').click();
     await page.locator('.goals-tab').waitFor();
     await test({ page, opts, remote, posts, gets, media });

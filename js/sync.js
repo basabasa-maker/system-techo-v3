@@ -11,6 +11,7 @@ import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
 import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
 import { sendInkDocument } from "./ink/transport.js";
+import { sharedDataSafety } from "./workspace/data-safety.js";
 
 async function send(op) {
   const p = op.payload || {};
@@ -43,18 +44,19 @@ async function send(op) {
 }
 
 // 取得開始後に編集された対象は、送信済みでも古い取得結果を適用しない。
-const revisions = new Map();
-const staging = new Map();
 const sendTimers = new Map();
-export function revision(key) { return revisions.get(key) || 0; }
+export function revision(key) { return sharedDataSafety.revision(key); }
 // Invalidate reads begun before an acknowledged cross-feature move. No new writes.
-export function invalidateRecordReads(keys) { for (const key of keys) revisions.set(key, revision(key) + 1); }
+export function invalidateRecordReads(keys) { sharedDataSafety.invalidate(keys); }
 export function queue(op, delayMs = 0, { durableRecovery = false } = {}) {
   const key = keyOf(op);
-  revisions.set(key, revision(key) + 1);
-  staging.set(key, (staging.get(key) || 0) + 1);
+  sharedDataSafety.invalidate([key]);
+  const stamp = revision(key);
+  const taskSnapshot = op.type === "task_upsert" || op.type === "task_delete";
+  sharedDataSafety.stage(key, 1);
   return outbox.enqueue(op).then(() => {
-    staging.set(key, staging.get(key) - 1);
+    if (taskSnapshot) sharedDataSafety.taskPersisted(key, stamp);
+    else sharedDataSafety.stage(key, -1);
     if (delayMs > 0) {
       clearTimeout(sendTimers.get(key));
       sendTimers.set(key, setTimeout(() => {
@@ -65,37 +67,21 @@ export function queue(op, delayMs = 0, { durableRecovery = false } = {}) {
     }
     return flushAll();
   }, (error) => {
+    if (taskSnapshot) sharedDataSafety.taskEnqueueFailed(key, stamp);
     // Most callers need the in-memory guard after enqueue failure. Memo and
     // habit text write a durable recovery marker first, so a successful retry
     // must not leave this failed attempt permanently staged.
     if (durableRecovery && (op.type === "memo_upsert" || op.type === "memo_delete" || op.type === "habit_day_upsert" || op.type === "ink_upsert")) {
-      staging.set(key, staging.get(key) - 1);
+      sharedDataSafety.stage(key, -1);
     }
     throw error;
   });
 }
 
-let running = null;
-let again = false;
-
-// すべての送信待ちを送る。送れなかった件数を返す。
-// 送っている最中に新しい送信待ちが入ったときは、終わったあとにもう一度送る
+// One shared flush across this app's panes, plus an origin-wide Web Lock.
+// Queue persistence remains in the existing IndexedDB store.
 export function flushAll() {
-  if (running) {
-    again = true;
-    return running;
-  }
-  running = (async () => {
-    let failed = 0;
-    do {
-      again = false;
-      failed = await flushOnce();
-    } while (again);
-    return failed;
-  })().finally(() => {
-    running = null;
-  });
-  return running;
+  return sharedDataSafety.flush(flushOnce);
 }
 
 async function flushOnce() {
@@ -163,7 +149,7 @@ export async function flushGoalOperations(items, options = {}) {
 // いま送信待ちの対象キーの集まり
 export async function pendingKeys() {
   const items = await outbox.listAll();
-  const set = new Set([...staging].filter(([, n]) => n > 0).map(([key]) => key));
+  const set = new Set(sharedDataSafety.stagedKeys());
   for (const it of items) {
     const k = keyOf(it.op);
     if (k) set.add(k);

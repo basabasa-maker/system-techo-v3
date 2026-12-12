@@ -1,11 +1,12 @@
 // Task categories mount the existing feature modules without moving their data.
-import {renderTaskTab,pullAndRender as pullTasks,disposeTaskTab} from './task.js';
-import {renderShoppingTab,pullAndRender as pullShopping,disposeShoppingTab} from './shopping.js';
+import {renderTaskTab,pullAndRender as pullTasks,disposeTaskTab,refreshTaskFromCache} from './task.js';
+import {scopedViewKey} from './workspace/session.js';
+import {renderShoppingTab,pullAndRender as pullShopping,disposeShoppingTab,refreshShoppingFromCache} from './shopping.js';
 import {daysAgoYmd} from './date-util.js';
 
-export const TASK_CATEGORY_KEY='sth_v3_task_category';
+export const TASK_CATEGORY_KEY=scopedViewKey('sth_v3_task_category');
 const categories=new Set(['tasks','shopping']);
-function readCategory(){try{const saved=localStorage.getItem(TASK_CATEGORY_KEY);return categories.has(saved)?saved:'tasks';}catch{return 'tasks';}}
+function readCategory(){try{const saved=(localStorage.getItem(TASK_CATEGORY_KEY) ?? localStorage.getItem('sth_v3_task_category'));return categories.has(saved)?saved:'tasks';}catch{return 'tasks';}}
 let category=readCategory(),root=null,mounted=null;
 function remember(next){category=next;try{localStorage.setItem(TASK_CATEGORY_KEY,next);}catch{/* A view preference cannot invalidate saved records. */}}
 export function restoreLegacyTaskRoute(tab){
@@ -47,3 +48,6 @@ export function disposeTaskWorkspace(){
   if(disposeCategory()===false)return false;
   mounted=null;root=null;return true;
 }
+
+export function configureTaskInitialMode(mode){if(categories.has(mode)&&!mounted)remember(mode);}
+export function refreshTaskWorkspaceFromCache(){return mounted==='tasks'?refreshTaskFromCache():mounted==='shopping'?refreshShoppingFromCache():false;}

@@ -19,3 +19,10 @@
 .app-settings-modal footer button { width:100%; }
 
 .settings-theme-grid { padding:4px 0 2px; }
+
+.app-settings-modal .settings-workspace-toggle { display:flex; flex-direction:row; align-items:center; gap:10px; min-height:44px; padding-block:4px; font-size:14px; line-height:1.6; }
+.settings-workspace-toggle input { flex:none; width:20px; height:20px; margin:0; accent-color:var(--accent); }
+.settings-workspace-pages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px; }
+.settings-workspace-pages label { display:flex; min-width:0; flex-direction:column; gap:6px; color:var(--muted); font-size:13px; }
+.settings-workspace-pages select { width:100%; max-width:100%; min-width:0; height:44px; min-height:44px; border:1px solid rgb(var(--ov)/.2); border-radius:8px; padding:8px 10px; background:var(--surface); color:var(--fg); font-size:16px; }
+@media(max-width:360px) { .settings-workspace-pages { grid-template-columns:minmax(0,1fr); } }

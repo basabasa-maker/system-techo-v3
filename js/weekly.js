@@ -139,3 +139,10 @@ function openDetail(event) {
   dialog.querySelector('#weekly-detail-close').addEventListener('click', closeDetail);
   dialog.addEventListener('click', event => { if (event.target === dialog) closeDetail(); });
 }
+
+// The sibling pane may refresh this week's shared read-only cache.
+export function refreshWeeklyFromCache(){
+  if(!root?.isConnected||dialog)return false;
+  try{const latest=repository.load(currentWeek);if(!latest)return false;envelope=latest;paint();return true;}
+  catch{return false;}
+}

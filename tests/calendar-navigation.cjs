@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Calendar routing and preservation through the real app entry point.
 // Every API response is synthetic; no live calendar or authored data is accessed.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -50,7 +51,7 @@ let browser,base,passed=0;
      const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('sth_v3_ink',1);request.onupgradeneeded=()=>request.result.createObjectStore('documents',{keyPath:'id'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
      await new Promise((resolve,reject)=>{const tx=db.transaction('documents','readwrite');tx.objectStore('documents').put(ink);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();
     },{records,active,ink});
-    await page.goto(base);
+    await page.goto(base+'?workspace-pane=left');
     await page.locator('#tab-content > div').waitFor();
     assert.equal(await page.locator('#tab-bar [data-tab="daily"],#tab-bar [data-tab="weekly"]').count(),0,'retired daily/weekly tabs are absent');
     assert.equal(await page.locator('#tab-bar [data-tab="calendar"]').count(),1,'one calendar entry');

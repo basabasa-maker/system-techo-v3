@@ -6,6 +6,7 @@ import { loadAttachment, uploadFile } from "./memo/attachments.js";
 import { toast } from "./toast.js";
 import { nowJst } from "./date-util.js";
 import { pendingNote } from "./sync.js";
+import { acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite, getWorkspacePaneId } from "./workspace/session.js";
 
 const state = { view: "goals", purposeId: "", boardGoalId: "", focusItemId: "" };
 let root = null;
@@ -13,6 +14,17 @@ let mountedBoard = null;
 let interactionVersion = 0;
 let pullVersion = 0;
 let uploadingPhotos = false;
+let workspacePointerActive=false,workspaceCachePending=false;
+for(const event of ['pointerup','pointercancel'])globalThis.addEventListener?.(event,()=>{
+  workspacePointerActive=false;
+  if(workspaceCachePending){workspaceCachePending=false;refreshGoalsFromCache();}
+});
+export function refreshGoalsFromCache() {
+  if(!root?.isConnected || uploadingPhotos || document.querySelector('.modal-backdrop'))return;
+  if(workspacePointerActive || root.querySelector('.is-held,.is-dragging')){workspaceCachePending=true;return;}
+  if(document.hasFocus() && root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))return;
+  paint();
+}
 export function hasPendingGoalPhotos() { return uploadingPhotos; }
 
 const active = (list) => list.filter((entry) => !entry.deleted);
@@ -20,15 +32,18 @@ const ordered = (list) => [...list].sort((a, b) => (Number(a.sort_order) || 0) -
 const options = (list, selected, blank) => `<option value="">${esc(blank)}</option>` + list.map((node) => `<option value="${esc(node.id)}" ${node.id === selected ? "selected" : ""}>${esc(node.title)}</option>`).join("");
 
 export function renderGoalsTab(container) {
-  disposeGoalsTab();
+  if(disposeGoalsTab()===false)return false;
   root = container;
   interactionVersion = 0;
   for (const event of ["pointerdown", "keydown", "input"]) root.addEventListener(event, () => interactionVersion++);
+  root.addEventListener('pointerdown',()=>{workspacePointerActive=true;});
   paint();
   pullAndRender(true);
 }
 
 export function disposeGoalsTab() {
+  if(getWorkspacePaneId() && document.querySelector('.goals-modal')){toast('目標の編集画面を閉じてから移動してください。','warn');return false;}
+  workspacePointerActive=false;workspaceCachePending=false;
   mountedBoard?.destroy(); mountedBoard = null;
   document.querySelectorAll(".goals-modal").forEach((dialog) => dialog.remove());
 }
@@ -151,7 +166,7 @@ function paintBoard(data) {
   mountedBoard = mountBoard(content.querySelector("#goal-board-mount"), {
     board, items, focusItemId: state.focusItemId,
     onOpenItem: (item) => openPhotoMenu(item.id),
-    onSaveItem: async (item) => { const saved = await repo.saveItem(item); updateSyncStatus(); return saved; },
+    onSaveItem: async (item) => { if(!canWorkspaceWrite('goal_item:'+item.id))throw new Error('この写真はもう片方の画面で編集中です。');const saved = await repo.saveItem(getWorkspacePaneId()?{id:item.id,x:item.x,y:item.y,updated_at:nowJst()}:item); updateSyncStatus(); return saved; },
     onError: (error) => toast(error.message, "error"),
   });
   state.focusItemId = "";
@@ -161,9 +176,15 @@ function paintBoard(data) {
   content.querySelector("#board-fit").addEventListener("click", () => mountedBoard.fit());
 }
 
+function openWorkspaceGoalDialog(key,title,body,onSubmit,options={}) {
+  if(!acquireWorkspaceEdit(key)){toast('この内容はもう片方の画面で編集中です。そちらを閉じてから編集してください。','warn');return null;}
+  try{return openDialog(title,body,onSubmit,{...options,onClose:()=>{releaseWorkspaceEdit(key);options.onClose?.();}});}
+  catch(error){releaseWorkspaceEdit(key);throw error;}
+}
+
 function editPurpose(id) {
   const existing = snapshot().nodes.find((node) => node.id === id);
-  openDialog(existing ? "目的を編集" : "目的を追加", `<label>目的<input id="g-title" required maxlength="300" value="${esc(existing?.title || "")}" placeholder="大切にしたい価値観や生き方" /></label><label>説明<textarea id="g-description" rows="4">${esc(existing?.description || "")}</textarea></label>`, async (dialog) => {
+  openWorkspaceGoalDialog('goal_node:'+(id||uuid()),existing ? "目的を編集" : "目的を追加", `<label>目的<input id="g-title" required maxlength="300" value="${esc(existing?.title || "")}" placeholder="大切にしたい価値観や生き方" /></label><label>説明<textarea id="g-description" rows="4">${esc(existing?.description || "")}</textarea></label>`, async (dialog) => {
     await repo.saveNode({ ...existing, id: existing?.id || uuid(), kind: "purpose", parent_id: "", title: dialog.querySelector("#g-title").value.trim(), description: dialog.querySelector("#g-description").value.trim(), created_at: existing?.created_at || nowJst(), updated_at: nowJst(), deleted: 0 });
     paint(); updateSyncStatus();
   });
@@ -178,7 +199,7 @@ function editGoal(id) {
   const images = id ? linkedImages(data, id) : [];
   const parentId = existing?.parent_id || state.purposeId || purposes[0].id;
   const row = (entry) => `<div class="goal-means-row" data-means-id="${esc(entry?.id || "")}"><input class="goal-means-input" aria-label="手段" maxlength="300" value="${esc(entry?.title || "")}" placeholder="具体的にすること" /><button type="button" data-remove-means aria-label="この手段を削除">削除</button></div>`;
-  const modal = openDialog(existing ? "目標と手段を編集" : "目標を追加", `<label>目的<select id="g-parent" required>${options(purposes, parentId, "目的を選択")}</select></label>
+  const modal = openWorkspaceGoalDialog('goal_node:'+(id||uuid()),existing ? "目標と手段を編集" : "目標を追加", `<label>目的<select id="g-parent" required>${options(purposes, parentId, "目的を選択")}</select></label>
     <label>目標<input id="g-title" required maxlength="300" value="${esc(existing?.title || "")}" placeholder="何を達成したいですか" /></label>
     <label>説明<textarea id="g-description" rows="3">${esc(existing?.description || "")}</textarea></label>
     <fieldset class="goal-means-editor"><legend>手段</legend><div id="g-means">${means.length ? means.map(row).join("") : row()}</div><button type="button" class="goal-secondary" id="g-add-means">手段を追加</button></fieldset>
@@ -194,6 +215,7 @@ function editGoal(id) {
     }
     paint(); updateSyncStatus();
   });
+  if(!modal)return;
   modal.element.querySelector("#g-add-means").addEventListener("click", () => {
     modal.element.querySelector("#g-means").insertAdjacentHTML("beforeend", row());
     modal.element.querySelector("#g-means").lastElementChild.querySelector("input").focus({ preventScroll: true });
@@ -233,7 +255,7 @@ async function addPhotos(files) {
       const goal = active(data.nodes).find((node) => node.id === uploadGoalId && node.kind === "goal");
       const item = await repo.saveItem({ id: uuid(), board_id: board.id, attachment_id: attachment.id, name: attachment.name, mime: attachment.mime, x, y, width: 620, height: 420, rotation: index % 2 ? 5 : -4, z_index: images.reduce((max, entry) => Math.max(max, Number(entry.z_index) || 0), 0) + 1, caption: "", goal_id: goal?.id || "", updated_at: nowJst(), deleted: 0 });
       const latestGoal = snapshot().nodes.find((node) => node.id === goal?.id && !node.deleted);
-      if (latestGoal && !latestGoal.cover_item_id) await repo.saveNode({ id: latestGoal.id, cover_item_id: item.id });
+      if (latestGoal && !latestGoal.cover_item_id && canWorkspaceWrite('goal_node:'+latestGoal.id)) await repo.saveNode({ id: latestGoal.id, cover_item_id: item.id });
       lastId = item.id; added++;
     } catch (error) { toast("写真を追加できませんでした：" + error.message, "error"); }
   }
@@ -272,8 +294,10 @@ function openPhotoMenu(id) {
     if (!confirm("この写真をビジョンボードから削除しますか？元の画像ファイルと目標は残ります。")) return;
     event.target.disabled = true;
     try {
+      if(!canWorkspaceWrite('goal_item:'+id))throw new Error('この写真はもう片方の画面で編集中です。');
       const latest = snapshot();
       const owners = latest.nodes.filter((entry) => !entry.deleted && entry.cover_item_id === id);
+      if(owners.some(owner=>!canWorkspaceWrite('goal_node:'+owner.id)))throw new Error('関連する目標はもう片方の画面で編集中です。');
       for (const owner of owners) await repo.saveNode({ id: owner.id, cover_item_id: "" });
       await repo.saveItem({ id, deleted: 1 });
       modal.close(); paint(); updateSyncStatus();
@@ -287,7 +311,7 @@ function editImage(id, { layout = false } = {}) {
   if (!item) return;
   const goals = ordered(active(data.nodes).filter((node) => node.kind === "goal"));
   const currentGoal = goals.find((node) => node.id === item.goal_id);
-  const modal = openDialog("写真の説明と目標", `<label>説明<textarea id="image-caption" rows="2" placeholder="この写真は、どんな未来を表していますか">${esc(item.caption)}</textarea></label>
+  const modal = openWorkspaceGoalDialog('goal_item:'+id,"写真の説明と目標", `<label>説明<textarea id="image-caption" rows="2" placeholder="この写真は、どんな未来を表していますか">${esc(item.caption)}</textarea></label>
     <label>関連する目標<select id="image-goal">${options(goals, item.goal_id, "目標にはまだ結びつけない")}</select></label>
     <details class="image-placement-settings"><summary>配置・表紙の設定</summary>
     <label class="goal-checkbox"><input type="checkbox" id="image-cover" ${currentGoal?.cover_item_id === item.id ? "checked" : ""} />この目標カードの表紙にする</label>
@@ -298,12 +322,14 @@ function editImage(id, { layout = false } = {}) {
     const goalId = dialog.querySelector("#image-goal").value;
     const nextGoal = snapshot().nodes.find((node) => node.id === goalId && !node.deleted);
     const makeCover = dialog.querySelector("#image-cover").checked;
+    if((currentGoal?.cover_item_id===item.id && !canWorkspaceWrite('goal_node:'+currentGoal.id)) || (nextGoal && makeCover && !canWorkspaceWrite('goal_node:'+nextGoal.id))) throw new Error('関連する目標はもう片方の画面で編集中です。先にそちらの編集を終えてください。');
     if (currentGoal?.cover_item_id === item.id && (currentGoal.id !== goalId || !makeCover)) await repo.saveNode({ id: currentGoal.id, cover_item_id: "" });
     const width = Number(dialog.querySelector("#image-width").value);
     await repo.saveItem({ ...item, caption: dialog.querySelector("#image-caption").value.trim(), goal_id: goalId, rotation: Number(dialog.querySelector("#image-rotation").value), width, height: Math.max(40, Math.round(width * item.height / item.width)), updated_at: nowJst() });
     if (nextGoal && makeCover) await repo.saveNode({ id: nextGoal.id, cover_item_id: id });
     paint(); updateSyncStatus();
  }, { autoFocus: false });
+  if(!modal)return;
   modal.element.classList.add("goals-image-sheet");
   modal.element.querySelector("#g-save").id = "image-save";
   modal.element.querySelector(".image-placement-settings").open = layout;

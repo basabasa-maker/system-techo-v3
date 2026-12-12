@@ -62,6 +62,16 @@ export function createUpdateSafety(options = {}) {
     if (!(value instanceof Set)) throw new Error('未送信の記録を確認できないため、更新していません。');
     return value.size;
   }
+  async function verifyWorkspacePanes(doc) {
+    const frames=Array.from(doc?.querySelectorAll?.('iframe[data-workspace-pane]')||[]).filter(frame=>frame.tagName==='IFRAME'&&frame.dataset?.workspacePane);
+    for(const frame of frames){
+      let pane;try{pane=frame.contentWindow?.__sthWorkspacePane;}catch{}
+      const label=frame.dataset.workspacePane==='right'?'右画面':'左画面';
+      if(!pane?.prepareUpdate)throw new Error(label+'を準備しています。読み込みが終わってから更新してください。');
+      try{await boundedRead(()=>pane.prepareUpdate(),readTimeoutMs+settleMs);}
+      catch(error){throw new Error(label+'：'+error.message);}
+    }
+  }
   const prepare = async () => {
     const doc = getDocument();
     const focused = doc?.activeElement;
@@ -72,6 +82,7 @@ export function createUpdateSafety(options = {}) {
       settled = true;
     }
     assertIdle(doc);
+    await verifyWorkspacePanes(doc);
     if (checkPending(readTransfer())) throw new Error('移動が未完了です。移動を再開して完了してからアプリを更新してください。原文は端末に残しています。');
     const recovery = checkPending(readRecovery()) + checkPending(readHabitRecovery());
     const inkRecovery = checkPending(await boundedRead(readInkRecovery, readTimeoutMs));

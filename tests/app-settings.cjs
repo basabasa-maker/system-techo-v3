@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated PWA settings tests: localhost + synthetic API, no production/Health access.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
@@ -75,7 +76,7 @@ async function scenario(name,fn){
    localStorage.setItem('preserve:settings-test',preserved);
    localStorage.setItem('sth_v3_health_settings',JSON.stringify({enabled:false,shortcutName:'system-techo-health',pairKey:pair,verifiedKeys:[]}));
   },{items,initialValues,preserved:PRESERVED,pair:PAIR,today:TODAY});
-  await page.goto(base);await weight(page).waitFor();await until(()=>Promise.resolve(gets.includes('habit_day')),'initial synthetic habit read');await delay(100);
+  await page.goto(base+'?workspace-pane=left');await weight(page).waitFor();await until(()=>Promise.resolve(gets.includes('habit_day')),'initial synthetic habit read');await delay(100);
   await fn({page,context,posts,gets,assetGets,versionGets,values,opts,navigations:()=>navigations});
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('preserve:settings-test')),PRESERVED,'unknown cache stays byte-for-byte intact');
   assert.equal(await page.evaluate(()=>localStorage.getItem('sth_v3_cache_schema')),'4');

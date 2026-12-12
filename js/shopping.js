@@ -11,17 +11,39 @@ import * as gas from './gas-client.js';
 import * as sync from './sync.js';
 import { nowJst, todayYmd } from './date-util.js';
 import { toast, showSpinner, hideSpinner } from './toast.js';
+import { acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite } from './workspace/session.js';
 
 const state={detailId:null,draft:null,query:''};
 let root=null,session=null,listDisposer=null,listDragging=false,listInteracting=false,moveDialog=null,moveOpening=false;
 function disposeList(){const dispose=listDisposer;listDisposer=null;dispose?.();}
 const RULED_KEY='sth_v3_shopping_ruled';
 const storage={getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)};
-const repository=createShoppingRepository({
+const rawRepository=createShoppingRepository({
   storage,
   queue:(op,delay)=>sync.queue(op,delay,{durableRecovery:true}),
 });
-const transfers=createShoppingTransferRepository({storage,repository,flushAll:sync.flushAll,pendingKeys:sync.pendingKeys,readRemoteEntries:()=>gas.pullMemoAll('2000-01-01',2000),isOnline:()=>navigator.onLine});
+function assertShoppingWritable(id){if(!canWorkspaceWrite('memo:'+id))throw new Error('この買い物リストはもう片方の画面で編集中です。そちらを閉じてから変更してください。');}
+const repository={...rawRepository,
+  save(entry,...args){assertShoppingWritable(entry.id);return rawRepository.save(entry,...args);},
+  saveMany(entries,...args){entries.forEach(entry=>assertShoppingWritable(entry.id));return rawRepository.saveMany(entries,...args);},
+};
+const rawTransfers=createShoppingTransferRepository({storage,repository,flushAll:sync.flushAll,pendingKeys:sync.pendingKeys,readRemoteEntries:()=>gas.pullMemoAll('2000-01-01',2000),isOnline:()=>navigator.onLine});
+async function withShoppingMoveLease(pair,action){
+  if(!pair)return action();
+  assertShoppingWritable(pair.sourceId);
+  if(pair.sourceId===pair.targetId)throw new Error('移動元と異なるリストを選択してください。');
+  if(!acquireWorkspaceEdit('memo:'+pair.targetId))throw new Error('移動先のリストはもう片方の画面で編集中です。そちらを閉じてから移動してください。');
+  try{return await action();}finally{releaseWorkspaceEdit('memo:'+pair.targetId);}
+}
+const transfers={...rawTransfers,
+  move:args=>withShoppingMoveLease(args,()=>rawTransfers.move(args)),
+  resume:()=>withShoppingMoveLease(rawTransfers.getPending(),()=>rawTransfers.resume()),
+  leaveInPlace(){
+    const pending=rawTransfers.getPending();
+    if(pending){assertShoppingWritable(pending.sourceId);assertShoppingWritable(pending.targetId);}
+    return rawTransfers.leaveInPlace();
+  },
+};
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const uuid=()=>crypto.randomUUID();
 const find=id=>repository.loadAll().find(entry=>entry?.id===id)||null;
@@ -29,6 +51,7 @@ const current=()=>find(state.detailId)||(state.draft?.id===state.detailId?state.
 const countItems=text=>String(text).split('\n').filter(line=>/^[☐☑]/.test(line)&&line.replace(/^[☐☑] ?/,'').trim()).length;
 function ruled(){try{return(localStorage.getItem(RULED_KEY)??localStorage.getItem('sth_v3_memo_ruled'))!=='0';}catch(_){return true;}}
 
+export function refreshShoppingFromCache(){if(root?.isConnected&&!session&&!state.detailId&&!listDragging&&!listInteracting)paintCards();}
 export function renderShoppingTab(container){
   if(disposeSession()===false)return;
   root=container;paint();quietPull();
@@ -105,6 +128,7 @@ function paintDetail(){
   const initial=current();if(!initial)throw new Error('買い物リストが見つかりません。');
   let doc;
   try{doc=createShoppingDocument(initial.body);}catch(error){root.innerHTML=`<div class="shopping-tab"><button id="shopping-back" class="btn-ghost">← 一覧</button><p class="shopping-error" role="alert">${escape(error.message)}</p></div>`;root.querySelector('#shopping-back').addEventListener('click',back);return;}
+  if(!acquireWorkspaceEdit('memo:'+initial.id)){toast('この買い物リストはもう片方の画面で編集中です。そちらを閉じてから開いてください。','warn');state.detailId=null;state.draft=null;paintList();return;}
   root.innerHTML=`<section class="memo-detail shopping-detail" aria-label="買い物リスト">
     <div class="memo-detail-header shopping-detail-header"><button id="shopping-back" class="btn-back">← 一覧</button><span class="memo-detail-time">買い物リスト</span><button id="shopping-move" class="memo-tool">品目を移動</button></div>
     <input id="shopping-title" class="memo-detail-title-input" value="${escape(initial.title)}" placeholder="リスト名（任意）" aria-label="買い物リスト名" autocomplete="off">
@@ -196,7 +220,7 @@ function paintDetail(){
   const onLeave=()=>{try{report(persist(true));}catch(error){status(error.message);}};
   const onVisibility=()=>{if(globalThis.document.visibilityState==='hidden')onLeave();};
   window.addEventListener('pagehide',onLeave);globalThis.document.addEventListener('visibilitychange',onVisibility);
-  session={id:entry.id,persist,destroy(){active=false;clearTimeout(timer);cleanViewport();window.removeEventListener('pagehide',onLeave);globalThis.document.removeEventListener('visibilitychange',onVisibility);editor.destroy();}};
+  session={id:entry.id,persist,destroy(){active=false;clearTimeout(timer);cleanViewport();window.removeEventListener('pagehide',onLeave);globalThis.document.removeEventListener('visibilitychange',onVisibility);editor.destroy();releaseWorkspaceEdit('memo:'+entry.id);}};
   paintTools();paintArchive();refreshTransferState();
 }
 function revisions(){return new Map(repository.loadAll().map(entry=>[entry.id,sync.revision('memo:'+entry.id)]));}

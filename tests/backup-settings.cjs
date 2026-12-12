@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated backup-settings UI regression: synthetic responses, fresh context, no production or Health access.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -88,7 +89,7 @@ async function scenario(name, work, prepare = null) {
       localStorage.setItem('sth_v3_memo_all', JSON.stringify([{ id: 'keep-memo', body: '保持する本文\r\n[[att:keep|写真.jpg|image/jpeg]]', deleted: 0 }]));
       localStorage.setItem('backup-ui:unrelated', ' { "unknown": [0,false,"保持"] } ');
     }, { items, values, health, today: TODAY });
-    await page.goto(base); await page.locator('[data-id="weight"] input').waitFor();
+    await page.goto(base+'?workspace-pane=left'); await page.locator('[data-id="weight"] input').waitFor();
     await until(() => Promise.resolve(requests.some(row => row.payload.type === 'habit_day')), 'initial synthetic day read completes'); await delay(80);
     if (prepare) await prepare(page);
     const before = await storage(page);

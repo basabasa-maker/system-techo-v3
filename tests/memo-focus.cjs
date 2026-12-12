@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated browser/editor QA. All API replies, memos and attachments are synthetic.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -81,7 +82,7 @@ async function scenario(name, fn, seed = ordinary(), dimensions = { width: 390, 
       localStorage.setItem('memo-focus-qa:seeded', '1'); localStorage.setItem('sth_v3_cache_schema', '4'); localStorage.setItem('sth_v3_active_tab', 'memo');
       localStorage.setItem('sth_v3_memo_all', JSON.stringify(entries)); localStorage.setItem('memo-focus-qa:unrelated', ' { "unchanged": [0,false] } ');
     }, seed);
-    await page.goto(base); await page.locator('.memo-row').first().waitFor(); await delay(100);
+    await page.goto(base+'?workspace-pane=left'); await page.locator('.memo-row').first().waitFor(); await delay(100);
     await fn({ page, opts, posts, gets, remote, seed });
     assert.deepEqual(errors, [], 'no uncaught browser errors');
     assert.equal(await page.evaluate(() => localStorage.getItem('memo-focus-qa:unrelated')), ' { "unchanged": [0,false] } ');

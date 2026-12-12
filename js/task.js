@@ -15,6 +15,7 @@ import { enableLongPressReorder, justDragged } from "./reorder.js";
 import { LS_KEY_TASK_SORT } from "./config.js";
 import { recordTransfers } from "./transfers/runtime.js";
 import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
+import { acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite, getWorkspacePaneId } from "./workspace/session.js";
 
 const PRIORITY_LABEL = { high: "高", mid: "中", low: "低" };
 const PRIORITY_ORDER = { high: 0, mid: 1, low: 2 };
@@ -53,6 +54,8 @@ let reorderDisposers = [];
 function disposeTaskReorder() { for (const dispose of reorderDisposers) dispose(); reorderDisposers = []; }
 function taskChangeBlocked(ids) {
   try {
+    const rows=Array.isArray(ids)?ids:[ids];
+    if (rows.some(id=>!canWorkspaceWrite('task:'+id))) { toast('このタスクはもう片方の画面で編集中です。そちらを閉じてから変更してください。','warn');return true; }
     const protectedKeys = readRecordTransferProtectedKeys(localStorage);
     if (!(Array.isArray(ids) ? ids : [ids]).some(id => protectedKeys.has("task:" + id))) return false;
     toast("移動が保留されているタスクは変更できません。先に移動を再開してください。", "warn");
@@ -65,6 +68,9 @@ export function disposeTaskTab() {
   disposeTaskReorder(); renderGeneration++; rootEl = null; return true;
 }
 
+export function refreshTaskFromCache() {
+  if (rootEl?.isConnected && !document.querySelector('.task-editor-modal')) renderList();
+}
 export function renderTaskTab(container) {
   renderGeneration++;
   disposeTaskReorder();
@@ -263,6 +269,7 @@ async function onReorderTasks(ids) {
     const order = (i + 1) * 10;
     if (Number(t.sort_order) !== order) {
       const next = { ...t, sort_order: order, updated_at: nowJst() };
+      sync.invalidateRecordReads(['task:'+id]);
       store.upsertLocal(next);
       changed.push(next);
     }
@@ -284,6 +291,7 @@ async function togglePin(id) {
   const t = store.loadTasks().find((x) => x.id === id);
   if (!t) return;
   const next = { ...t, pinned: t.pinned ? 0 : 1, updated_at: nowJst() };
+  sync.invalidateRecordReads(['task:'+id]);
   store.upsertLocal(next);
   renderList();
   await pushTask(next);
@@ -293,6 +301,7 @@ async function togglePin(id) {
 // 画面を止めずに1件送る。失敗したら送信キューへ
 async function pushTask(task) {
   if (taskChangeBlocked(task.id)) return;
+  if (getWorkspacePaneId()) { await sync.queue({type:'task_upsert',payload:task});return; }
   try {
     await gas.pushTaskUpsert(task);
   } catch (e) {
@@ -477,6 +486,7 @@ function openEditor(existing) {
     deleted: 0,
   };
 
+  if (!acquireWorkspaceEdit('task:'+t.id)) { toast('このタスクはもう片方の画面で編集中です。そちらを閉じてから開いてください。','warn');return; }
   const modal = document.createElement("div");
   modal.className = "modal-backdrop task-editor-modal";
   modal.innerHTML = `
@@ -528,7 +538,7 @@ function openEditor(existing) {
   let moving = false;
   let memoEdited = false;
   modal.querySelector("#m-memo").addEventListener("input", () => { memoEdited = true; });
-  const close = () => { if (!moving) modal.remove(); };
+  const close = (retainLease=false) => { if (!moving) { modal.remove(); if (retainLease!==true) releaseWorkspaceEdit('task:'+t.id); } };
   const ownPending = () => {
     const pending = recordTransfers.pending();
     return pending?.sourceKind === "task" && pending.sourceId === t.id ? pending : null;
@@ -578,8 +588,14 @@ function openEditor(existing) {
       toast("タイトルを入力してください", "error");
       return;
     }
-    close();
-    await saveTask(updated);
+    if(getWorkspacePaneId()) {
+      moving=true;paintMoveState();
+      try { await saveTask(updated);moving=false;close(); }
+      catch(error){moving=false;paintMoveState();toast('保存できませんでした。入力はこの画面に残しています：'+error.message,'warn');}
+    }else{
+      close(true);
+      try { await saveTask(updated); } finally { releaseWorkspaceEdit('task:'+t.id); }
+    }
   });
 
   const moveButton = modal.querySelector("#m-move-memo");
@@ -618,8 +634,8 @@ function openEditor(existing) {
     delBtn.addEventListener("click", async () => {
       if (moving || taskChangeBlocked(t.id)) return;
       if (!confirm("このタスクを削除しますか？")) return;
-      close();
-      await deleteTask(t.id);
+      close(true);
+      try { await deleteTask(t.id); } finally { releaseWorkspaceEdit('task:'+t.id); }
     });
   }
 
@@ -637,8 +653,13 @@ function cryptoUuid() {
 
 async function saveTask(task) {
   if (taskChangeBlocked(task.id)) return;
+  sync.invalidateRecordReads(['task:'+task.id]);
   store.upsertLocal(task);
   renderList();
+  if (getWorkspacePaneId()) {
+    await sync.queue({type:'task_upsert',payload:task});
+    toast((await sync.pendingKeys()).has('task:'+task.id)?'端末に保存しました。送信待ちです。':'保存しました','success');return;
+  }
   try {
     showSpinner();
     await gas.pushTaskUpsert(task);
@@ -653,8 +674,10 @@ async function saveTask(task) {
 
 async function deleteTask(id) {
   if (taskChangeBlocked(id)) return;
+  sync.invalidateRecordReads(['task:'+id]);
   store.deleteLocal(id);
   renderList();
+  if (getWorkspacePaneId()) { await sync.queue({type:'task_delete',payload:{id}});toast('削除を保存しました','success');return; }
   try {
     showSpinner();
     await gas.pushTaskDelete(id);

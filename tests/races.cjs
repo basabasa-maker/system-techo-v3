@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated local HTTP origin and synthetic API only. Never forwards requests to GAS.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const {chromium} = require(process.env.PLAYWRIGHT_PATH || 'playwright');
@@ -37,7 +38,7 @@ let browser, failures=0;
  return route.fulfill({json:{ok:true,data:snapshot},headers:{'Access-Control-Allow-Origin':'*'}});
  });
  await page.addInitScript(({items})=>{localStorage.setItem('sth_v3_active_tab','habit');localStorage.setItem('sth_v3_habit_items',JSON.stringify(items));},{items});
- await page.goto(base);await page.locator('[data-id="count"]').waitFor();
+ await page.goto(base+'?workspace-pane=left');await page.locator('[data-id="count"]').waitFor();
  await fn({page,opts,values,days,posts,gets,base});assert.deepEqual(errors,[]);console.log('PASS',name);
  }catch(e){failures++;console.log('FAIL',name,e.stack||e.message);}finally{await ctx?.close();}}
  await scenario('late habit response cannot overwrite any other tab',async({page})=>{

@@ -6,6 +6,7 @@ import { createInkViewState } from './ink/view-state.js';
 import { bindMemoViewport } from './memo/viewport.js';
 import { toast } from './toast.js';
 import { showInkTextToMemo } from './ink/text-to-memo.js';
+import { acquireWorkspaceEdit, releaseWorkspaceEdit } from './workspace/session.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const clone=value=>structuredClone(value);
@@ -43,7 +44,9 @@ export function createInkTab(kind){
       const doc=typeof source==='string'?await repo.get(source):source;
       if(!doc?.content?.drawing)throw new Error('紙面を読み込めませんでした。元のページは変更していません。');
       if(!connected())return;
-      ++renderToken;paintDetail(doc);
+      if(!acquireWorkspaceEdit('ink:'+doc.id))throw new Error('このページはもう片方の画面で編集中です。そちらを閉じてから開いてください。');
+      try { ++renderToken;paintDetail(doc); }
+      catch(error){releaseWorkspaceEdit('ink:'+doc.id);throw error;}
     }catch(error){if(connected()&&!session)await list();throw error;}finally{opening=false;}
   };
   const paintDetail=initial=>{
@@ -106,7 +109,7 @@ export function createInkTab(kind){
     const onBeforeUnload=event=>{engine.finalize();flushView();if(dirty||working){event.preventDefault();event.returnValue='';}};
     const onStorage=event=>{if(!event.detail?.id||event.detail.id===base.id)safe(showStatus());};
     document.addEventListener('visibilitychange',onVisibility);window.addEventListener('beforeunload',onBeforeUnload);window.addEventListener('ink-storage-change',onStorage);
-    const destroy=()=>{active=false;engine.dispose();flushView();cleanupViewport();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('beforeunload',onBeforeUnload);window.removeEventListener('ink-storage-change',onStorage);};
+    const destroy=()=>{active=false;engine.dispose();flushView();cleanupViewport();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('beforeunload',onBeforeUnload);window.removeEventListener('ink-storage-change',onStorage);releaseWorkspaceEdit('ink:'+base.id);};
     const finish=async()=>{engine.finalize();flushView();await flush();if(!active)return;destroy();session=null;await list();};
     button('ink-back',finish);
     button('ink-save',async()=>{engine.finalize();await flush();await showStatus();});
@@ -134,6 +137,7 @@ export function createInkTab(kind){
   };
   return{
     render(container){root=container;safe(list());safe(repo.recover().then(()=>repo.refresh()).then(()=>{if(connected()&&!session)return list();}));},
+    refreshFromCache(){if(connected()&&!session&&!opening)safe(cards(renderToken));},
     async refresh(){if(session){await session.flush();toast('編集中の紙面は端末に保存しました。','info');return;}try{await repo.recover();await repo.refresh();await list();}catch(error){toast('端末のページを表示しています：'+error.message,'warn');}},
     dispose(){if(opening)return false;if(session&&session.dispose()===false)return false;session=null;root=null;++renderToken;return true;},
   };
@@ -141,3 +145,5 @@ export function createInkTab(kind){
 const sketch=createInkTab('sketch'),handwriting=createInkTab('handwriting');
 export const renderSketchTab=sketch.render,pullSketch=sketch.refresh,disposeSketchTab=sketch.dispose;
 export const renderHandwritingTab=handwriting.render,pullHandwriting=handwriting.refresh,disposeHandwritingTab=handwriting.dispose;
+
+export const refreshSketchFromCache=sketch.refreshFromCache,refreshHandwritingFromCache=handwriting.refreshFromCache;

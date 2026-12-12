@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Isolated browser + synthetic GAS only. Never accesses HealthKit or production data.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium,webkit}=require(process.env.PLAYWRIGHT_PATH||'playwright');
@@ -144,7 +145,7 @@ async function scenario(name,fn,{enabled=true,verified=true}={}){
    localStorage.setItem('preserve:health-test',' { "unchanged":[0,false] } ');
    if(enabled)localStorage.setItem(settingsKey,JSON.stringify({enabled:true,shortcutName:'システム手帳 ヘルスケア同期',pairKey:key,verifiedKeys:verified?['weight','bodyFat','kcal','steps']:[]}));
   },{values:clone(values),days:clone(days),items,enabled,verified,key:PAIR_KEY,settingsKey:SETTINGS});
-  await page.goto(base);await field(page,'weight').waitFor();await until(()=>Promise.resolve(gets.some(p=>p.type==='habit_day')),'initial habit data');await delay(100);
+  await page.goto(base+'?workspace-pane=left');await field(page,'weight').waitFor();await until(()=>Promise.resolve(gets.some(p=>p.type==='habit_day')),'initial habit data');await delay(100);
   await fn({page,values,days,opts,posts,gets});
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('preserve:health-test')),' { "unchanged":[0,false] } ');
   assert.equal(await page.evaluate(()=>window.testHealthListeners.size),await page.locator('.app-settings-modal').count(),'Settings removes its Health listener when closed');

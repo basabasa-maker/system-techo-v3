@@ -1,10 +1,10 @@
 {
-  "version": "1.4.0",
-  "build": "20261208-091608",
+  "version": "1.5.0",
+  "build": "20261212-224240",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "d4c2fe723957189455921c4d3cedd0cf6e0f4a639fd532c71406b60f41530ed1"
+      "sha256": "403ee9e5ab7b778454b7fa023a7b118d5ca75896c71dd343e7f19d3922e74a07"
     },
     {
       "path": "css/goals.css",
@@ -44,7 +44,7 @@
     },
     {
       "path": "css/settings.css",
-      "sha256": "7176743d22949cba2fa405c2d8203c08a47e707f3aa11b2d10acd4b3d2c82413"
+      "sha256": "25a321a0fcb01218da3efb88f40f7e644d30382febfd091a76ee35b53c6c3a56"
     },
     {
       "path": "css/shopping.css",
@@ -61,6 +61,10 @@
     {
       "path": "css/weekly.css",
       "sha256": "15a7de86f24f8672179b80fc6d7a5c0f4a17617bd7c8fd225e4ea0f718411711"
+    },
+    {
+      "path": "css/workspace.css",
+      "sha256": "064aef4079cb5b5ffe455ef9bc1a6933b757802a9d65aa13d886886577a189df"
     },
     {
       "path": "icons/eraser.png",
@@ -88,7 +92,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "4869ba4df2ed8c8caac67ad199d4764a572407dde2b32657d215ebf77577d754"
+      "sha256": "20c24a2ad0f79cbf993c5f1ffb5ed8997b4d56ab9e10b36bc8fad5d78c50159f"
+    },
+    {
+      "path": "js/app-runtime.js",
+      "sha256": "5767553d9fe22967a12046079bcb62a161331f7e7fb88bf37f88def52cb135ca"
     },
     {
       "path": "js/app-version.js",
@@ -96,7 +104,7 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "2fde825b80e4a5fd0e93ad6ea42d6a6e33925e5828216231fc3df7b30b51c016"
+      "sha256": "a80c0834d020e79ff7b78fe2caa2a67edccfceb05caacd521d1cb63dca5f5bdb"
     },
     {
       "path": "js/backup/client.js",
@@ -136,7 +144,7 @@
     },
     {
       "path": "js/goals.js",
-      "sha256": "f2976462d2700b3a3360dd58cc359eaad0041d273c578c86065b0d8c6c8fd0bf"
+      "sha256": "a81190931f6d0731a4d745502cb0a7bcb155a7eb0e0cdb1dc0fc23b80651442b"
     },
     {
       "path": "js/habit/icons.js",
@@ -152,7 +160,7 @@
     },
     {
       "path": "js/habit.js",
-      "sha256": "d29dde4d55587038147e2e4ca06b89863f236a7e8c042d11d382f9be8a7ce5ab"
+      "sha256": "a7673bc1b49915d7462809c5fa0528c1edbc1b6669f91926e4f96d8fcb3e48d7"
     },
     {
       "path": "js/health/bridge.js",
@@ -204,7 +212,7 @@
     },
     {
       "path": "js/ink.js",
-      "sha256": "3912b1ee4e39333558299700341f76b64b7632c89c5ca37a2784ecd0cb664d5f"
+      "sha256": "6cf0c28ce2e285df790f570c205e2392846c96cca3f5ef7d24802be0e264d632"
     },
     {
       "path": "js/meal-time.js",
@@ -212,7 +220,7 @@
     },
     {
       "path": "js/meal.js",
-      "sha256": "b4ad03e23522421d2fd789a920ccab1f467e39eea3633c4e5876c160ddadb091"
+      "sha256": "23eaaadd6892e281ba4dac7c6771976e02bf2413b066a43d787c3b4c09371d30"
     },
     {
       "path": "js/memo/attachments.js",
@@ -240,11 +248,11 @@
     },
     {
       "path": "js/memo-workspace.js",
-      "sha256": "f5bf56b15ab8671b4069384ae1e2ff6c374e5eec68c8fbeed3032f53b55aa892"
+      "sha256": "8f9023de61eb4acd8b04b2d2ca9d06b9225c44d23a329e445f8d74358ab66114"
     },
     {
       "path": "js/memo.js",
-      "sha256": "f665a9f8363a3bc2b8a1a98bdb102febf36ab5a6c2aa6ac90854422f2d3ba567"
+      "sha256": "722ed9dff7af08d2d9153adb557f508aff07727ffe4fb746b5c816fda45fc8a5"
     },
     {
       "path": "js/navigation.js",
@@ -260,11 +268,11 @@
     },
     {
       "path": "js/settings/safety.js",
-      "sha256": "999d101b15ebb4987e29b9a9d4f1947c36f4e58d5022230038f92098001aca44"
+      "sha256": "32865776173ae6107a07a6628fc5567993a337b13d816f601baf99ea7f90b7c7"
     },
     {
       "path": "js/settings/ui.js",
-      "sha256": "2d3fb4e5d2d622b04f9fc8d1909877e049988f6d0c9341621ba9cebd2135e1ef"
+      "sha256": "d2970f19407f242abc86301e310b553c116a7848a861cec1e4106ea3e84ec5fe"
     },
     {
       "path": "js/settings/updater.js",
@@ -292,7 +300,7 @@
     },
     {
       "path": "js/shopping.js",
-      "sha256": "807c48e8d39524d61e8d59bb28dc54fb43ab2c2c2f648686d33ebc5b72c1b18e"
+      "sha256": "63ccb948d89d29ce0fbc9dc1b32c79e3d3a190794bddabfe80cc268368867dbf"
     },
     {
       "path": "js/store.js",
@@ -304,7 +312,7 @@
     },
     {
       "path": "js/sync.js",
-      "sha256": "89a3b154005226398b025040cfec956def16e8f6ea7767d800c837fa40627e0e"
+      "sha256": "d6375ba209de6ce617390a23ea40dd3e85bdc2133a9769d45d06087c2e460352"
     },
     {
       "path": "js/tab-navigation.js",
@@ -312,15 +320,15 @@
     },
     {
       "path": "js/tabs.js",
-      "sha256": "76fd5d26d370b7378d79e22755c566938db6eb85e95b9fc655b7385e6e6d726d"
+      "sha256": "8a8bd0361400e7321dfd4eac0a99bfd2e6f3c35769ac70810fbd294df9049b77"
     },
     {
       "path": "js/task-workspace.js",
-      "sha256": "5d66806767af745597e768cd4893ea1087205d5aa4ab104ad02a3507ac7c8357"
+      "sha256": "1f1b024831c80a23ce4f34aa1299ba342ac4779cd576ad404769528cbb014d7d"
     },
     {
       "path": "js/task.js",
-      "sha256": "f0542fdc2f53b7e344ecfbf5e1d099b59ac563e181f2e2f41220449697467ec8"
+      "sha256": "345cccd996499e11f4b4599e115c1e4e0f46fd7465899a55477c5e68edfb2054"
     },
     {
       "path": "js/theme.js",
@@ -340,7 +348,7 @@
     },
     {
       "path": "js/transfers/runtime.js",
-      "sha256": "051aaac8af5e1e46eab4db4db88845431706f70a1316f9a9e8c46bb2362511f6"
+      "sha256": "ddeef47e2eeeca3bbb671cc148a9c84498bfeebb7b07a575f2e85503e5e366ba"
     },
     {
       "path": "js/weekly/model.js",
@@ -352,7 +360,23 @@
     },
     {
       "path": "js/weekly.js",
-      "sha256": "b8510983e7f2af1f8e918a1fe99700f7aeabebb4e7abfe1da8eef0c106ff81ef"
+      "sha256": "36432d979b9d6ca8290abbd5fd5d3520ccbaf59529227723f24efb127a40df20"
+    },
+    {
+      "path": "js/workspace/data-safety.js",
+      "sha256": "d8bf1ba53f4f6ca4cb3987c75aa88692324e9352d20b442310bc52d3ea340df6"
+    },
+    {
+      "path": "js/workspace/host.js",
+      "sha256": "4ba0b696423a53cb23a040132b3554f71e39681d6b2941efce239dc21ba32d15"
+    },
+    {
+      "path": "js/workspace/preferences.js",
+      "sha256": "b5e2546ea2a52f1973dadcda49e0aa2bce211ba809f543d2daa03b3ced570872"
+    },
+    {
+      "path": "js/workspace/session.js",
+      "sha256": "e7b57b3afbfcab2208d84fcc88fa1d100db58a767e1a13f1f92a630af1cb2ae8"
     },
     {
       "path": "manifest.json",
@@ -376,7 +400,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "aae2c037fa465f1629dda6dedbba8d33e5d45a09c116f0131fc164ecf7d8b4c1"
+      "sha256": "33f0e75fee781dd6d702a85a430d39aff437a41243cc21bbd4e4e455f7561b4c"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Synthetic API and isolated browser only. Never contacts production GAS.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
@@ -50,7 +51,7 @@ async function scenario(name,fn){
    for(const [date,value]of Object.entries(values))localStorage.setItem('sth_v3_habitday_'+date,JSON.stringify(value));
    localStorage.setItem('preserve:unknown',' unchanged ');
   },{values:clone(values),items});
-  await page.goto(base);await field(page).waitFor();
+  await page.goto(base+'?workspace-pane=left');await field(page).waitFor();
   await until(()=>Promise.resolve(gets.some(p=>p.type==='habit_day')),'initial habit pull');await delay(120);
   await fn({page,values,days,opts,gets,posts});
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('preserve:unknown')),' unchanged ');

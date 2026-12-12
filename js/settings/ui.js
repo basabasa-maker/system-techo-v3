@@ -6,6 +6,7 @@ import { getBackupStatus, backupAdminUrl, backupTimeLabel } from '../backup/clie
 import { loadHealthSettings, loadHealthReceipt } from '../health/bridge.js';
 import { HEALTH_SHORTCUT_VERSION, HEALTH_SHORTCUT_PROTOCOL_VERSION } from '../health/release.js';
 import { getHealthSyncView, cancelHealthSync, resumeHealthAfterSettings, HEALTH_SYNC_EVENT } from '../habit.js';
+import { WORKSPACE_PAGES, readWorkspacePreferences, saveWorkspacePreferences } from '../workspace/preferences.js';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function currentAppBuild() {
@@ -16,12 +17,16 @@ export function currentAppVersion() {
   return isValidAppVersion(version) ? version : '';
 }
 
-export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, updaterOptions = {} } = {}) {
+export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, healthAdapter, updaterOptions = {} } = {}) {
+  const getHealthView = () => healthAdapter?.getView ? healthAdapter.getView() : getHealthSyncView();
+  const cancelHealth = () => healthAdapter?.cancel ? healthAdapter.cancel() : cancelHealthSync();
+  const resumeHealthView = () => healthAdapter?.resume ? healthAdapter.resume() : resumeHealthAfterSettings();
   const existing = document.querySelector('.app-settings-modal');
   if (existing) { existing.querySelector('[role="dialog"]').focus({preventScroll:true}); return; }
   const previous = document.activeElement;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(previous?.tagName || '')) previous.blur();
   const themeId = currentThemeId();
+  const workspace = readWorkspacePreferences();
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop app-settings-modal';
   backdrop.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="設定" tabindex="-1">
@@ -35,6 +40,18 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
             <span class="theme-chip" style="background:${t.bg};color:${t.kind === 'light' ? '#22262e' : '#fff'}" aria-hidden="true">${t.id === themeId ? '✓' : ''}</span><span>${t.name}</span>
           </button>`).join('')}
         </div>
+      </section>
+      <section class="settings-section settings-workspace" aria-labelledby="settings-workspace-title">
+        <h2 id="settings-workspace-title">左右2画面</h2>
+        <p>広い画面で、同じ手帳を左右別々に操作できます。狭い画面では従来の1画面になります。</p>
+        <label class="settings-workspace-toggle"><input type="checkbox" id="settings-workspace-enabled" ${workspace.enabled ? 'checked' : ''}><span>広い画面で左右2画面を使う</span></label>
+        <div class="settings-workspace-pages">
+          <label for="settings-workspace-left">左の初期ページ<select id="settings-workspace-left">${WORKSPACE_PAGES.map(page => `<option value="${escapeHtml(page.id)}" ${page.id === workspace.left ? 'selected' : ''}>${escapeHtml(page.label)}</option>`).join('')}</select></label>
+          <label for="settings-workspace-right">右の初期ページ<select id="settings-workspace-right">${WORKSPACE_PAGES.map(page => `<option value="${escapeHtml(page.id)}" ${page.id === workspace.right ? 'selected' : ''}>${escapeHtml(page.label)}</option>`).join('')}</select></label>
+        </div>
+        <p class="settings-small">初期ページは、次にアプリを開いたときに使います。保存しても、編集中のページや記録を入れ替えません。</p>
+        <button type="button" class="btn-primary settings-update-button" id="settings-save-workspace">2画面の設定を保存</button>
+        <p id="settings-workspace-status" class="settings-update-status" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section" aria-labelledby="settings-update-title">
         <h2 id="settings-update-title">アプリの更新</h2>
@@ -93,7 +110,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
     document.removeEventListener('visibilitychange', refreshBackupOnReturn);
     document.removeEventListener(HEALTH_SYNC_EVENT, refreshHealthStatus);
     backdrop.remove();
-    if (resumeHealth) resumeHealthAfterSettings();
+    if (resumeHealth) resumeHealthView();
     if (previous?.isConnected && !document.querySelector(".modal-backdrop")) previous.focus({preventScroll:true});
   };
   const status = backdrop.querySelector('#settings-update-status');
@@ -105,7 +122,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
   const healthStatus = backdrop.querySelector('#settings-health-status');
   function refreshHealthStatus() {
     if (!backdrop.isConnected) return;
-    const view = getHealthSyncView();
+    const view = getHealthView();
     healthStatus.textContent = view.message;
     const settings=loadHealthSettings(), receipt=loadHealthReceipt();
     backdrop.querySelector('#settings-health-call-name').textContent=settings.shortcutName;
@@ -121,6 +138,25 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
     healthCancelButton.disabled = updating || view.saving;
     healthInspectButton.disabled = updating || view.pending || view.saving || !view.enabled || !view.inspectAvailable || typeof onInspectHealthSteps !== 'function';
   }
+  const workspaceSaveButton = backdrop.querySelector('#settings-save-workspace');
+  const workspaceStatus = backdrop.querySelector('#settings-workspace-status');
+  const workspaceFields = [...backdrop.querySelectorAll('#settings-workspace-enabled,#settings-workspace-left,#settings-workspace-right')];
+  workspaceSaveButton.addEventListener('click', () => {
+    if (updating) return;
+    workspaceStatus.classList.remove('settings-error');
+    try {
+      saveWorkspacePreferences({
+        enabled: backdrop.querySelector('#settings-workspace-enabled').checked,
+        left: backdrop.querySelector('#settings-workspace-left').value,
+        right: backdrop.querySelector('#settings-workspace-right').value,
+      });
+      workspaceStatus.textContent = '保存しました。初期ページは次にアプリを開いたときに反映されます。';
+      window.dispatchEvent(new Event('workspace-settings-change'));
+    } catch (error) {
+      workspaceStatus.classList.add('settings-error');
+      workspaceStatus.textContent = '保存できませんでした：' + (error?.message || String(error)) + ' 選択した内容はこの画面に残しています。';
+    }
+  });
   const backupButton = backdrop.querySelector('#settings-open-backup');
   const backupRefreshButton = backdrop.querySelector('#settings-refresh-backup');
   const backupStatus = backdrop.querySelector('#settings-backup-status');
@@ -163,6 +199,8 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
     backupButton.disabled = value;
     backupRefreshButton.disabled = value || backupLoading;
     backdrop.querySelectorAll('.theme-swatch').forEach(button => { button.disabled = value; });
+    workspaceSaveButton.disabled = value;
+    workspaceFields.forEach(field => { field.disabled = value; });
     backdrop.querySelector('[role="dialog"]').setAttribute('aria-busy', String(value));
   }
   function progress({stage,completed,total}) {
@@ -202,25 +240,25 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, up
   backupRefreshButton.addEventListener('click', refreshBackupStatus);
   closeButton.addEventListener('click', close);
   healthButton.addEventListener('click',()=>{
-    if (updating || getHealthSyncView().saving) return;
+    if (updating || getHealthView().saving) return;
     close({resumeHealth:false});onOpenHealthSettings?.();
   });
   healthInspectButton.addEventListener('click',()=>{
-    const view = getHealthSyncView();
+    const view = getHealthView();
     if (updating || view.pending || view.saving || !view.enabled || !view.inspectAvailable || typeof onInspectHealthSteps !== 'function') return;
     close({resumeHealth:false});
     onInspectHealthSteps();
   });
   healthCancelButton.addEventListener('click',()=>{
-    if (updating || getHealthSyncView().saving) return;
-    try { cancelHealthSync(); }
+    if (updating || getHealthView().saving) return;
+    try { cancelHealth(); }
     catch (error) { healthStatus.textContent=error.message || '取り込みを中止できませんでした。もう一度お試しください。'; }
   });
   backdrop.addEventListener('click',event=>{if(event.target===backdrop)close();});
   backdrop.addEventListener('keydown',event=>{
     if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key!=='Tab')return;
-    const fields=Array.from(backdrop.querySelectorAll('button,a[href]')).filter(el=>!el.disabled&&el.getClientRects().length);
+    const fields=Array.from(backdrop.querySelectorAll('button,a[href],input,select,textarea')).filter(el=>!el.disabled&&el.getClientRects().length);
     if(!fields.length){event.preventDefault();return;}
     if(event.shiftKey&&document.activeElement===fields[0]){event.preventDefault();fields.at(-1).focus({preventScroll:true});}
     else if(!event.shiftKey&&document.activeElement===fields.at(-1)){event.preventDefault();fields[0].focus({preventScroll:true});}

@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Localhost + synthetic fixtures only. No production account or Health data.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright'),root=process.env.APP_ROOT||path.resolve(__dirname,'..');
@@ -36,7 +37,7 @@ async function scenario(name,fn){
   });
   await page.clock.setFixedTime(new Date(TODAY+'T12:00:00Z'));
   await page.addInitScript(({items,original,today,prev})=>{if(localStorage.getItem('habit-text:seeded'))return;localStorage.setItem('habit-text:seeded','1');localStorage.setItem('sth_v3_cache_schema','4');localStorage.setItem('sth_v3_active_tab','habit');localStorage.setItem('sth_v3_habit_items',JSON.stringify(items));localStorage.setItem('sth_v3_habitday_'+today,JSON.stringify(original));localStorage.setItem('sth_v3_habitday_'+prev,JSON.stringify({journal:'前日の記録',count:7,clock:'07:00',future:'other day'}));localStorage.setItem('habit-text:unrelated',' { "keep":[0,false] } ');},{items:ITEMS,original:ORIGINAL,today:TODAY,prev:PREV});
-  await page.goto(base);await page.locator('#h-add').waitFor();await until(()=>gets.some(p=>p.type==='habit_day'),'initial day read');await delay(120);
+  await page.goto(base+'?workspace-pane=left');await page.locator('#h-add').waitFor();await until(()=>gets.some(p=>p.type==='habit_day'),'initial day read');await delay(120);
   await fn({page,posts,gets,opts,remote});
   assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('habit-text:unrelated')),' { "keep":[0,false] } ');
   cases.push({name,result:'passed'});passed++;console.log('PASS',engine,name);

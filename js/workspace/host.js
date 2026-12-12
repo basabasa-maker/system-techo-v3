@@ -1,0 +1,80 @@
+// Persistent panes isolate feature DOM while sharing the original record stores.
+import {readWorkspacePreferences,saveWorkspacePreferences,WORKSPACE_KEY,WORKSPACE_PAGES} from './preferences.js';
+import {initTheme,applyTheme,currentThemeId} from '../theme.js';
+import {showAppSettings} from '../settings/ui.js';
+import {toast} from '../toast.js';
+import {HEALTH_SYNC_EVENT} from '../habit.js';
+
+export const WORKSPACE_MIN_WIDTH=640;
+export function initWorkspaceHost(){
+ document.documentElement.dataset.workspaceHost='true';
+ const initial=readWorkspacePreferences();let preferences=initial,active='left',split=false;
+ const shell=document.getElementById('app-shell'),header=document.getElementById('app-header');
+ shell.replaceChildren(header);
+ const toggle=document.createElement('button');toggle.id='btn-workspace-toggle';toggle.type='button';toggle.className='btn-settings';
+ header.querySelector('.header-btns').prepend(toggle);
+ const visible=document.createElement('nav');visible.id='workspace-visible';visible.setAttribute('aria-label','表示する画面');
+ visible.innerHTML='<button type="button" id="workspace-visible-left">左画面</button><button type="button" id="workspace-visible-right">右画面</button>';
+ const stage=document.createElement('div');stage.id='workspace-stage';
+ shell.append(visible,stage);
+ const frames=new Map();
+ const api=side=>frames.get(side)?.contentWindow?.__sthWorkspacePane;
+ function activate(side){if(!frames.has(side))return;active=side;paint();}
+ function routeChanged(side,tab){if(side===active)localStorage.setItem('sth_v3_active_tab',tab);}
+ function relayInk(sender,detail){for(const [side,frame]of frames)if(side!==sender&&api(side))frame.contentWindow.dispatchEvent(new frame.contentWindow.CustomEvent('workspace-ink-change',{detail}));}
+ function paneReady(side){api(side)?.setLayout(split?'split':'single');paint();document.dispatchEvent(new Event(HEALTH_SYNC_EVENT));}
+ window.__sthWorkspace={activate,routeChanged,relayInk,paneReady,relayHealth:()=>document.dispatchEvent(new Event(HEALTH_SYNC_EVENT))};
+ function createPane(side,page,useDefaults){
+  if(frames.has(side))return frames.get(side);
+  const frame=document.createElement('iframe');frame.id='workspace-'+side;frame.dataset.workspacePane=side;frame.title=side==='left'?'手帳の左画面':'手帳の右画面';
+  const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('workspace-pane',side);url.searchParams.set('workspace-page',page);url.searchParams.set('workspace-default',useDefaults?'1':'0');url.searchParams.set('workspace-layout',split?'split':'single');
+  if(side==='left'&&location.hash==='#health-return'){url.hash='health-return';history.replaceState(null,'',location.pathname+location.search);}
+  frame.src=url.href;frames.set(side,frame);stage.append(frame);return frame;
+ }
+ function paint(){
+  const wide=window.innerWidth>=WORKSPACE_MIN_WIDTH;
+  split=wide&&preferences.enabled;
+  if(split&&!frames.has('right'))createPane('right',initial.right,true);
+  document.documentElement.dataset.workspaceLayout=split?'split':'single';
+  toggle.hidden=!wide;toggle.textContent=split?'1画面にする':'2画面にする';toggle.setAttribute('aria-pressed',String(split));
+  document.getElementById('btn-refresh').hidden=split;
+  visible.hidden=split||!frames.has('right');
+  for(const [side,frame]of frames){
+   frame.hidden=!split&&side!==active;frame.classList.toggle('workspace-active',side===active);
+   document.getElementById('workspace-visible-'+side).setAttribute('aria-pressed',String(side===active));
+   const layout=split?'split':'single';
+   if(frame.dataset.layout!==layout){frame.dataset.layout=layout;api(side)?.setLayout(layout);}
+  }
+ }
+ const wide=innerWidth>=WORKSPACE_MIN_WIDTH;
+ split=wide&&initial.enabled;
+ let single='task';try{const saved=localStorage.getItem('sth_v3_active_tab');single=WORKSPACE_PAGES.some(p=>p.id===saved)?saved:['daily','weekly'].includes(saved)?'calendar':'task';}catch{}
+ createPane('left',location.hash==='#health-return'?'habit':split?initial.left:single,split);
+ paint();
+ document.getElementById('workspace-visible-left').addEventListener('click',()=>activate('left'));
+ document.getElementById('workspace-visible-right').addEventListener('click',()=>activate('right'));
+ toggle.addEventListener('click',()=>{
+  try{preferences=saveWorkspacePreferences({...readWorkspacePreferences(),enabled:!preferences.enabled});paint();}
+  catch(error){toast('表示設定を保存できませんでした：'+error.message,'warn');}
+ });
+ document.getElementById('btn-refresh').addEventListener('click',()=>{
+  const pane=api(active);if(pane)pane.refresh();else toast('画面を準備しています。少し待ってから更新してください。','info');
+ });
+ document.getElementById('btn-settings').addEventListener('click',()=>{
+  const side=active;
+  showAppSettings({onOpenHealthSettings:()=>api(side)?.openHealthSettings(),onInspectHealthSteps:()=>api(side)?.inspectSteps(),
+   healthAdapter:{getView:()=>api(side)?.getHealthView()||{message:'画面を準備しています…',pending:false,saving:true,enabled:false,inspectAvailable:false},cancel:()=>api(side)?.cancelHealth(),resume:()=>api(side)?.resumeHealth()},
+  });
+ });
+ const sizeToViewport=()=>{const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;shell.style.height=Math.max(160,bottom)+'px';};
+ window.addEventListener('resize',()=>{sizeToViewport();paint();});
+ window.visualViewport?.addEventListener('resize',sizeToViewport);
+ sizeToViewport();
+ window.addEventListener('workspace-settings-change',()=>{preferences=readWorkspacePreferences();paint();});
+ window.addEventListener('storage',event=>{
+  if(event.key===WORKSPACE_KEY){preferences=readWorkspacePreferences();paint();}
+  if(event.key==='sth_v3_theme')applyTheme(currentThemeId());
+ });
+ initTheme();
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(error=>console.warn('SW register failed',error));
+}

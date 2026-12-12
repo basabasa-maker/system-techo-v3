@@ -1,3 +1,4 @@
+// Feature regression through a standalone pane; workspace-shell.cjs tests the root host.
 // Real tab entry points, synthetic records and fake GAS only. No production access.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium,webkit}=require(process.env.PLAYWRIGHT_PATH||'playwright');
@@ -23,7 +24,7 @@ async function scenario(name,fn,active='memo',category='memo'){
    return route.fulfill({json:{ok:true,data},headers:{'Access-Control-Allow-Origin':'*'}});
   });
   await page.addInitScript(({active,category,note,shopping})=>{if(localStorage.getItem('memo-workspace-seed'))return;localStorage.setItem('memo-workspace-seed','1');localStorage.setItem('sth_v3_cache_schema','4');localStorage.setItem('sth_v3_active_tab',active);localStorage.setItem('sth_v3_memo_category',category);localStorage.setItem('sth_v3_memo_all',JSON.stringify([note,shopping]));localStorage.setItem('memo-workspace-unrelated',' {"keep":[0,false]} ');},{active,category,note,shopping});
-  await page.goto(base);await categories(page).first().waitFor();await delay(100);await fn({page,posts,gets,remote,memoRemote,opts});
+  await page.goto(base+'?workspace-pane=left');await categories(page).first().waitFor();await delay(100);await fn({page,posts,gets,remote,memoRemote,opts});
   assert.deepEqual((await records(page)).find(x=>x.id==='shop'),shopping,'shopping record unchanged');assert.equal(await page.evaluate(()=>localStorage.getItem('memo-workspace-unrelated')),' {"keep":[0,false]} ');assert.deepEqual(errors,[]);console.log('PASS '+name);passed++;
  }catch(error){console.error('FAIL '+name+': '+error.stack);failed++;}finally{await ctx?.close();}
 }

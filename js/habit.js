@@ -20,6 +20,7 @@ import {
 import { toast, showSpinner, hideSpinner } from "./toast.js";
 import { todayYmd, addDaysYmd, parseYmd, pad2 } from "./date-util.js";
 import { enableLongPressReorder, justDragged } from "./reorder.js";
+import { getWorkspacePaneId, acquireWorkspaceEdit, releaseWorkspaceEdit, canWorkspaceWrite } from "./workspace/session.js";
 import { loadRange, renderCharts, renderHistory, RANGES, getRangeDays, setRangeDays } from "./habit-stats.js";
 
 const state = {
@@ -48,6 +49,7 @@ export function hasUnsavedHabitText() {
   return textInputs.some(controller => controller.isDirty());
 }
 export function disposeHabitTab() {
+  if(getWorkspacePaneId() && document.querySelector('.habit-item-editor')){toast('項目の編集を保存するか閉じてから移動してください。','warn');return false;}
   if (!flushTextInputs()) return false;
   textInputs = [];
   return true;
@@ -111,6 +113,11 @@ function saveDayLocal(ymd, values) {
 
 // ---------- 描画 ----------
 
+export function refreshHabitFromCache() {
+  if (!rootEl?.isConnected || state.editMode || state.sub!=='input' || hasUnsavedHabitText() || document.querySelector('.modal-backdrop')) return;
+  if (document.hasFocus() && rootEl.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')) return;
+  state.items=loadItems();state.values=loadDay(state.date);paint();
+}
 export function renderHabitTab(container) {
   rootEl = container;
   state.items = loadItems();
@@ -351,7 +358,7 @@ function bind() {
           if (item.type === "integer" || item.type === "cumulative") n = Math.round(n);
           val = n;
         }
-        const cur = state.values[id];
+        const cur = getWorkspacePaneId()?loadDay(state.date)[id]:state.values[id];
         if ((cur == null ? "" : cur) === val) return;
         setValue(id, val, true);
         inp.classList.toggle("filled", val !== "");
@@ -364,6 +371,7 @@ function bind() {
           if (cum) cum.textContent = state.values[id] != null ? "計 " + state.values[id] : "";
         };
         const wipe = () => {
+          if(getWorkspacePaneId())state.values=loadDay(state.date);
           const cur = Number(state.values[id]) || 0;
           inp.placeholder = String(cur);
           inp.value = "";
@@ -372,6 +380,7 @@ function bind() {
           wipe();
         });
         inp.addEventListener("blur", () => {
+          if(getWorkspacePaneId())state.values=loadDay(state.date);
           const cur = Number(state.values[id]) || 0;
           const raw = inp.value;
           const n = Math.round(Number(raw));
@@ -441,7 +450,7 @@ function setValue(id, value, quiet) {
   // Keep even an edit later restored to its original value protected from a delayed result.
   try { healthBridge.markEdited(id, state.date); }
   catch (_) { healthBridge.cancel(); }
-  const next = { ...state.values };
+  const next = { ...(getWorkspacePaneId()?loadDay(state.date):state.values) };
   const erase = value === "" || value == null || value === false;
   if (erase) delete next[id];
   else next[id] = value;
@@ -474,7 +483,7 @@ function setTextValue(ymd, id, value) {
 }
 
 function toggleCheck(id) {
-  setValue(id, state.values[id] === true ? false : true);
+  setValue(id, (getWorkspacePaneId()?loadDay(state.date):state.values)[id] === true ? false : true);
 }
 
 // 入力確定後すぐ永続キューへ。送信中も pendingKeys で保護する。
@@ -493,6 +502,8 @@ function pushItems(items) {
 // ---------- 項目の並べ替え・追加・削除 ----------
 
 function onReorderItems(ids) {
+  if (!canWorkspaceWrite('habit_items')) { toast('習慣の項目はもう片方の画面で編集中です。','warn');return paint(); }
+  if(getWorkspacePaneId())state.items=loadItems();
   const byId = new Map(state.items.map((x) => [x.id, x]));
   const next = ids.map((id) => byId.get(id)).filter(Boolean);
   if (next.length !== state.items.length) return paint();
@@ -503,6 +514,8 @@ function onReorderItems(ids) {
 }
 
 function deleteItem(id) {
+  if (!canWorkspaceWrite('habit_items')) { toast('習慣の項目はもう片方の画面で編集中です。','warn');return; }
+  if(getWorkspacePaneId())state.items=loadItems();
   const item = state.items.find((x) => x.id === id);
   if (!item) return;
   if (!confirm(`「${item.label}」を項目から外しますか？\n記録済みの値は残ります。`)) return;
@@ -516,12 +529,14 @@ function deleteItem(id) {
 // 項目の追加・編集（アイコン・名前・入力方式・単位）
 function openItemEditor(id) {
   if (!flushTextInputs()) return;
+  if(getWorkspacePaneId())state.items=loadItems();
   const item = id ? state.items.find((x) => x.id === id) : null;
   if (id && !item) return;
+  if (!acquireWorkspaceEdit('habit_items')) { toast('習慣の項目はもう片方の画面で編集中です。','warn');return; }
   let icon = item ? item.icon || "•" : "🌙";
   const type = item ? (item.type === "number" ? "decimal" : item.type) : "integer";
   const modal = document.createElement("div");
-  modal.className = "modal-backdrop";
+  modal.className = "modal-backdrop habit-item-editor";
   modal.innerHTML = `
     <div class="modal">
       <header>${item ? "項目を編集" : "項目を追加"}</header>
@@ -567,7 +582,7 @@ function openItemEditor(id) {
       icon = b.dataset.ic;
     });
   });
-  const close = () => modal.remove();
+  const close = () => { modal.remove();releaseWorkspaceEdit('habit_items'); };
   modal.querySelector("#e-cancel").addEventListener("click", close);
   modal.addEventListener("click", (e) => {
     if (e.target === modal) close();
@@ -734,6 +749,9 @@ export async function pullAndRender() {
     if (state.sub === "input" && loadHealthSettings().enabled) {
       if (healthResumePromise) { toast("ヘルスケアの取り込み処理中です");return; }
       const pending = healthBridge.pending();
+      if(getWorkspacePaneId() && pending && pending.date!==state.date && Date.now()-pending.issued_at<REQUEST_TTL_MS) {
+        toast('別の日のヘルスケア読み取りが待機中です。その日で完了するか、設定から中止してから更新してください。','warn');return;
+      }
       if (pending?.date === state.date && Date.now() - pending.issued_at < REQUEST_TTL_MS
           && pending.issued_at - Date.now() <= 120000) {
         // A successful Shortcut upload is bound to this nonce. Retrying the
@@ -762,6 +780,7 @@ export async function pullAndRender() {
 // The diagnostic uses the existing Shortcut and POST protocol, but its local
 // pending mode never enters the ordinary habit refresh or save path.
 function launchHealthRead(options = {}) {
+  if(getWorkspacePaneId() && !canWorkspaceWrite('health_request')){toast('もう片方の画面でヘルスケアを取り込み中です。','warn');return;}
   clearTimeout(healthTimer);
   healthReady = null;
   const { url } = healthBridge.prepare(state.date, state.values, options);
@@ -850,9 +869,11 @@ export function resumeHealthSync(internal = false) {
   catch (error) { healthMessage=error.message;notifyHealthSyncChange();return false; }
   if (!request || !loadHealthSettings().enabled || !rootEl?.isConnected || state.sub !== "input" || document.visibilityState === "hidden") return false;
   if (request.date !== state.date) {
+    if(getWorkspacePaneId())return false; // Another pane may own this explicitly requested day.
     healthBridge.cancel();healthReady=null;healthMessage="表示日が変わったため、取り込んでいません。対象日で更新してください。";notifyHealthSyncChange();return false;
   }
   if (healthResumePromise) return true;
+  if(getWorkspacePaneId() && !acquireWorkspaceEdit('health_request'))return false;
   if (!internal) healthPollUntil=Date.now()+60000;
   healthResumePromise=receiveHealth(request).catch(error=>{
     if (healthBridge.pending()?.request_id !== request.request_id) return;
@@ -866,7 +887,7 @@ export function resumeHealthSync(internal = false) {
     // explicit request (and any already checked result) for resume events.
     healthMessage=message;notifyHealthSyncChange();
     if (changed && document.visibilityState !== "hidden") toast(healthMessage,"error");
-  }).finally(()=>{healthResumePromise=null;healthSaving=false;notifyHealthSyncChange();});
+  }).finally(()=>{healthResumePromise=null;healthSaving=false;releaseWorkspaceEdit('health_request');notifyHealthSyncChange();});
   return true;
 }
 async function receiveHealth(request) {
