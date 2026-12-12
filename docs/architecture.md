@@ -10,7 +10,7 @@
 
 メモ⇔通常タスクの安全な移動はjs/transfers/とGAS Transfers.gsへ分離。メモのアイデア分類は既存本文形式を維持し、自由帳の文字は端末内画像と確認画面から既存memo repositoryへ保存する。未完了移動は共通sync/更新安全検査で保護する。[仕様と検証](memo-task-ideas.md)。
 
-## 1.5.0の追加（公開前候補）
+## 1.5.0の追加（公開済み）
 
 習慣の表示/日付操作はjs/habit/toolbar.jsとcss/habit-toolbar.cssの初期閉の操作欄へ分離。日別保存とHealthの処理は維持。[仕様](habit-compact-toolbar.md)。
 

@@ -249,7 +249,7 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 全ブラウザ試験は `PLAYWRIGHT_PATH` と必要な `PLAYWRIGHT_BROWSERS_PATH` を設定し、独立contextで合成データだけを使用する。
 
 
-## アプリ内の左右2画面（1.5.0候補）
+## アプリ内の左右2画面（1.5.0）
 
 `node --test tests/workspace-*.test.mjs` は表示設定、共有送信、隠れたペインも含む更新保護を確認する。
 `tests/workspace-shell.cjs` は通常入口の初期表示・幅変更・設定・再起動・原稿保持を実際のiframeで検証する。
