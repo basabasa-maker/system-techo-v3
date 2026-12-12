@@ -1,10 +1,14 @@
 {
   "version": "1.5.0",
-  "build": "20261212-233810",
+  "build": "20261213-003315",
   "assets": [
     {
       "path": "app-release.json",
       "sha256": "403ee9e5ab7b778454b7fa023a7b118d5ca75896c71dd343e7f19d3922e74a07"
+    },
+    {
+      "path": "css/cover.css",
+      "sha256": "c3fde52b2e236a7a0b14bc8d0b0a76d01283a90f2005f4679e4e3a049c9aa4ca"
     },
     {
       "path": "css/goals.css",
@@ -27,12 +31,16 @@
       "sha256": "ed07aee651787e83a87b2a4525ad606bb5e0a20371e02f2342a16436d15d843e"
     },
     {
+      "path": "css/ink-text-layer.css",
+      "sha256": "1dc5a1b1ddc489917061ba0a57c548cce63a7a7c8945377551c105e695e1ca10"
+    },
+    {
       "path": "css/ink-text-to-memo.css",
       "sha256": "07aa194c0bbc646a41f7fe18ce2cd547cadc5554562b74c6d9df4050bd37071a"
     },
     {
       "path": "css/ink.css",
-      "sha256": "61e134a984197ced9b359deb01615d8b37db3d1763e538cf78a3d9eac430d1ec"
+      "sha256": "c74d511bba97a31617b939d97211577ec7858dde0960a64f293928a280998514"
     },
     {
       "path": "css/memo-editor.css",
@@ -44,7 +52,7 @@
     },
     {
       "path": "css/settings.css",
-      "sha256": "25a321a0fcb01218da3efb88f40f7e644d30382febfd091a76ee35b53c6c3a56"
+      "sha256": "4d340aa9d963281b7ffce471ccea479dd70eb9a7fd40274f2ca81262a8bac0c5"
     },
     {
       "path": "css/shopping.css",
@@ -65,6 +73,14 @@
     {
       "path": "css/workspace.css",
       "sha256": "b6a11391b8402a805a56a7eab291c162a8e39f466c548e8600de9959be757b4f"
+    },
+    {
+      "path": "icons/covers/basabasa-cover-black-v2.png",
+      "sha256": "68f188ff265d78dcc6ddfb67ccbc093a83be2ed6d10c589c5784057a2596346a"
+    },
+    {
+      "path": "icons/covers/basabasa-cover-white-v2.png",
+      "sha256": "bbd762c43f83740b3e67de4e0c7ed2d51af1078c841a8d10846e5af4d592fda1"
     },
     {
       "path": "icons/eraser.png",
@@ -92,7 +108,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "272e346f5363942dfa38cc3f6f74fc008fc6129cb2047748484b9999a8da57af"
+      "sha256": "87e27d162caf19c70c603ae83034fcf0a0b2b70378d8006621cea83b409f8a71"
     },
     {
       "path": "js/app-runtime.js",
@@ -113,6 +129,18 @@
     {
       "path": "js/config.js",
       "sha256": "aa18543315a62572176757fbb2f10310675a8f11bfc3dd856dc7ce867681f216"
+    },
+    {
+      "path": "js/cover/assets.js",
+      "sha256": "f24be4dbb68c64bb400b98fcb8982fff9416c40d5f88a6bc030dc9883d0a4237"
+    },
+    {
+      "path": "js/cover/preferences.js",
+      "sha256": "cc71e5ab61229396afc4de70c3bbc756fc32eaafe26f787ee413f2e7db4f8d34"
+    },
+    {
+      "path": "js/cover/screen.js",
+      "sha256": "4f69f7cc9ea30be5dc892325df2baa728276bfdafa2b65555fdc762dba87bd4b"
     },
     {
       "path": "js/daily.js",
@@ -180,11 +208,19 @@
     },
     {
       "path": "js/ink/canvas.js",
-      "sha256": "ca6a5ec18f09e23dbdc39a469275f06d76933149bd06af2fbebccab2c68e4562"
+      "sha256": "32fa1dab2b670d4b9dc7415866b307f481918e98e82c9b3fcdf75b027470b58b"
     },
     {
       "path": "js/ink/infinite-canvas.js",
-      "sha256": "4b41e3d536d051c956fcbdf75ddaae5d2402739572a9053f512f520a0329221a"
+      "sha256": "9d743623f54255fbd517b3051796c1f4425d697355ffc2b36d6f6441a592a731"
+    },
+    {
+      "path": "js/ink/palette.js",
+      "sha256": "b9476ed4bcfa29a9495169aecd0af4d60d91133b6506389d07531b3e2abe5143"
+    },
+    {
+      "path": "js/ink/paper.js",
+      "sha256": "dd35236591ea926d841622a1ce5c40393cac022471cabbf39bd8063e5e0f8ea0"
     },
     {
       "path": "js/ink/record.js",
@@ -199,8 +235,20 @@
       "sha256": "c778e7d638a758758ac394191eb5a66951b1e833680236a2f347e02082299fbc"
     },
     {
+      "path": "js/ink/text-export.js",
+      "sha256": "bb2cf8da7a138065d2e8ab15fe4b95e154d24247d5533d84bd4e667496539dde"
+    },
+    {
+      "path": "js/ink/text-layer.js",
+      "sha256": "44fd7642c31adffb9dbb47e1e6401fdd33030856ca238b5e1e74d24158ad1926"
+    },
+    {
+      "path": "js/ink/text-model.js",
+      "sha256": "9bf6146e69611e28cfb3ceaa8b9e87d0d9335f4048ca0de9c37e984136a397f6"
+    },
+    {
       "path": "js/ink/text-to-memo.js",
-      "sha256": "199c840ef0cdf744f24578dd7bb8d7ca9c1a5d50b89b423811484986467d4c3f"
+      "sha256": "1113e4e5f4525114ed44d4ad2309268ea1c85e2e17759673037f4bc581f26e84"
     },
     {
       "path": "js/ink/transport.js",
@@ -212,7 +260,7 @@
     },
     {
       "path": "js/ink.js",
-      "sha256": "6cf0c28ce2e285df790f570c205e2392846c96cca3f5ef7d24802be0e264d632"
+      "sha256": "e005fdaba8af10d8405d3d1921cc067d0d6ef492d131b400b0c9a3b72cdd9121"
     },
     {
       "path": "js/meal-time.js",
@@ -272,7 +320,7 @@
     },
     {
       "path": "js/settings/ui.js",
-      "sha256": "d2970f19407f242abc86301e310b553c116a7848a861cec1e4106ea3e84ec5fe"
+      "sha256": "ac9a1840100c854730d1e91a028220b4fc0493e21a9ea1b98533cbf4515d2de8"
     },
     {
       "path": "js/settings/updater.js",
@@ -368,7 +416,7 @@
     },
     {
       "path": "js/workspace/host.js",
-      "sha256": "a6c70c851856279ab32f0420447dcbeeac677e594b2afdaeabab2edcf68b22f7"
+      "sha256": "d4aa5c44d7574529f55209d34e85683b3281c32c1a1ba1e48d51a7ba4ebd5f06"
     },
     {
       "path": "js/workspace/preferences.js",
@@ -400,7 +448,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "b2def09a4b05c1b1da8e4d1e780cd89927a595e474aa1939eee674c9d604fa3d"
+      "sha256": "e709429e25b320d33d09a76a3ba6c09242a4c36e19b3d8104cba1f6998454034"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

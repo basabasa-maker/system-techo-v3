@@ -91,7 +91,7 @@ async function preservation(){return page.evaluate(async()=>{
  await context.addInitScript(()=>{
   if(localStorage.getItem('sw-test:seeded'))return;
   const now=new Date(),date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-  localStorage.setItem('sw-test:seeded','1');localStorage.setItem('sth_v3_cache_schema','4');localStorage.setItem('sth_v3_active_tab','habit');
+  localStorage.setItem('sw-test:seeded','1');localStorage.setItem('sth_v3_cache_schema','4');localStorage.setItem('sth_v3_cover',JSON.stringify({enabled:false,color:'black'}));localStorage.setItem('sth_v3_active_tab','habit');
   localStorage.setItem('sth_v3_habit_items',JSON.stringify([{id:'weight',label:'体重',type:'decimal',unit:'kg',icon:'•'}]));
   localStorage.setItem('sth_v3_habitday_'+date,JSON.stringify({weight:61.5,unknown:{keep:0}}));
   localStorage.setItem('sw-test:preserve',' { "unknown":[0,false,"保持"] } ');
@@ -133,6 +133,16 @@ async function preservation(){return page.evaluate(async()=>{
  await context.setOffline(true);await page.reload();await waitHabitInput();
  assert.equal(await page.locator('meta[name="app-build"]').getAttribute('content'),BUILDS[1]);assert.equal(await publicVersion(),VERSIONS[1],'verified semantic version survives offline boot');assert.deepEqual(await preservation(),queued,'offline boot retains queued unknown operation and attachment bytes');
  console.log('PASS verified B boots offline with records, unknown outbox row and attachment cache intact');
+ if(workspaceMigrationMode){
+  await page.evaluate(()=>localStorage.setItem('sth_v3_cover',JSON.stringify({enabled:true,color:'white'})));
+  await page.reload();await page.locator('#notebook-cover').waitFor();
+  await until(()=>page.locator('.cover-art').evaluate(image=>image.complete&&image.naturalWidth>0),'selected cover image is verified and available offline');
+  assert.equal(await page.locator('#notebook-cover').getAttribute('data-cover-color'),'white');
+  await page.locator('#cover-open').click();await waitHabitInput();
+  assert.deepEqual(await preservation(),queued,'opening the offline cover never changes records or unknown queued operations');
+  await page.evaluate(()=>localStorage.setItem('sth_v3_cover',JSON.stringify({enabled:false,color:'black'})));
+  console.log('PASS selected notebook cover boots and opens offline without record changes');
+ }
  await context.setOffline(false);live=2;corrupt=true;
  const failed=await page.evaluate(async()=>{
   const registration=await navigator.serviceWorker.getRegistration();

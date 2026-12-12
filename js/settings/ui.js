@@ -7,6 +7,8 @@ import { loadHealthSettings, loadHealthReceipt } from '../health/bridge.js';
 import { HEALTH_SHORTCUT_VERSION, HEALTH_SHORTCUT_PROTOCOL_VERSION } from '../health/release.js';
 import { getHealthSyncView, cancelHealthSync, resumeHealthAfterSettings, HEALTH_SYNC_EVENT } from '../habit.js';
 import { WORKSPACE_PAGES, readWorkspacePreferences, saveWorkspacePreferences } from '../workspace/preferences.js';
+import { readCoverPreferences, saveCoverPreferences, COVER_SETTINGS_EVENT } from '../cover/preferences.js';
+import { COVER_ASSETS } from '../cover/assets.js';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function currentAppBuild() {
@@ -17,7 +19,7 @@ export function currentAppVersion() {
   return isValidAppVersion(version) ? version : '';
 }
 
-export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, healthAdapter, updaterOptions = {} } = {}) {
+export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, healthAdapter, onOpenCover, onClosed, updaterOptions = {} } = {}) {
   const getHealthView = () => healthAdapter?.getView ? healthAdapter.getView() : getHealthSyncView();
   const cancelHealth = () => healthAdapter?.cancel ? healthAdapter.cancel() : cancelHealthSync();
   const resumeHealthView = () => healthAdapter?.resume ? healthAdapter.resume() : resumeHealthAfterSettings();
@@ -27,6 +29,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(previous?.tagName || '')) previous.blur();
   const themeId = currentThemeId();
   const workspace = readWorkspacePreferences();
+  const cover = readCoverPreferences();
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop app-settings-modal';
   backdrop.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="設定" tabindex="-1">
@@ -40,6 +43,17 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
             <span class="theme-chip" style="background:${t.bg};color:${t.kind === 'light' ? '#22262e' : '#fff'}" aria-hidden="true">${t.id === themeId ? '✓' : ''}</span><span>${t.name}</span>
           </button>`).join('')}
         </div>
+      </section>
+      <section class="settings-section settings-cover" aria-labelledby="settings-cover-title">
+        <h2 id="settings-cover-title">手帳の表紙</h2>
+        <label class="settings-cover-toggle"><input type="checkbox" id="settings-cover-enabled" ${cover.enabled ? 'checked' : ''}><span>起動時に表紙を表示する</span></label>
+        <fieldset class="settings-cover-colors"><legend>表紙の色</legend>
+          ${[['black','黒い表紙・白いバンド'],['white','白い表紙・黒いバンド']].map(([color,label])=>`<label class="settings-cover-choice"><input type="radio" name="cover-color" id="settings-cover-${color}" value="${color}" ${cover.color===color?'checked':''}><img src="${escapeHtml(COVER_ASSETS[color])}" alt="" loading="lazy"><span>${label}</span></label>`).join('')}
+        </fieldset>
+        <p class="settings-small">表紙はタップや横スワイプで開けます。表示の切り替えで、メモや筆跡は変更しません。</p>
+        <button type="button" class="btn-primary settings-update-button" id="settings-save-cover">表紙の設定を保存</button>
+        <button type="button" class="btn-ghost settings-update-button" id="settings-preview-cover" ${typeof onOpenCover==='function'?'':'hidden'}>表紙を見る</button>
+        <p id="settings-cover-status" class="settings-update-status" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section settings-workspace" aria-labelledby="settings-workspace-title">
         <h2 id="settings-workspace-title">左右2画面</h2>
@@ -104,13 +118,14 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
   </section>`;
   let updating = false;
   const close = ({resumeHealth = true} = {}) => {
-    if (updating) return;
+    if (updating || !backdrop.isConnected) return;
     backupRequest++;
     window.removeEventListener('focus', refreshBackupOnReturn);
     document.removeEventListener('visibilitychange', refreshBackupOnReturn);
     document.removeEventListener(HEALTH_SYNC_EVENT, refreshHealthStatus);
     backdrop.remove();
     if (resumeHealth) resumeHealthView();
+    onClosed?.();
     if (previous?.isConnected && !document.querySelector(".modal-backdrop")) previous.focus({preventScroll:true});
   };
   const status = backdrop.querySelector('#settings-update-status');
@@ -157,6 +172,27 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
       workspaceStatus.textContent = '保存できませんでした：' + (error?.message || String(error)) + ' 選択した内容はこの画面に残しています。';
     }
   });
+  const coverSaveButton = backdrop.querySelector('#settings-save-cover');
+  const coverPreviewButton = backdrop.querySelector('#settings-preview-cover');
+  const coverStatus = backdrop.querySelector('#settings-cover-status');
+  const coverFields = [...backdrop.querySelectorAll('#settings-cover-enabled,[name="cover-color"]')];
+  const selectedCoverColor = () => backdrop.querySelector('[name="cover-color"]:checked')?.value;
+  coverSaveButton.addEventListener('click', () => {
+    if (updating) return;
+    coverStatus.classList.remove('settings-error');
+    try {
+      saveCoverPreferences({enabled:backdrop.querySelector('#settings-cover-enabled').checked,color:selectedCoverColor()});
+      coverStatus.textContent = '保存しました。起動時の表示は次にアプリを開いたときに反映されます。';
+      window.dispatchEvent(new Event(COVER_SETTINGS_EVENT));
+    } catch (error) {
+      coverStatus.classList.add('settings-error');
+      coverStatus.textContent = '保存できませんでした：' + (error?.message || String(error)) + ' 選択した内容はこの画面に残しています。';
+    }
+  });
+  coverPreviewButton.addEventListener('click', () => {
+    if (updating || typeof onOpenCover!=='function') return;
+    const color=selectedCoverColor();close();onOpenCover({color});
+  });
   const backupButton = backdrop.querySelector('#settings-open-backup');
   const backupRefreshButton = backdrop.querySelector('#settings-refresh-backup');
   const backupStatus = backdrop.querySelector('#settings-backup-status');
@@ -201,6 +237,9 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
     backdrop.querySelectorAll('.theme-swatch').forEach(button => { button.disabled = value; });
     workspaceSaveButton.disabled = value;
     workspaceFields.forEach(field => { field.disabled = value; });
+    coverSaveButton.disabled = value;
+    coverPreviewButton.disabled = value;
+    coverFields.forEach(field => { field.disabled = value; });
     backdrop.querySelector('[role="dialog"]').setAttribute('aria-busy', String(value));
   }
   function progress({stage,completed,total}) {

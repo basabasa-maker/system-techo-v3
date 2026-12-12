@@ -1,5 +1,6 @@
 // A bounded raster viewport over an unbounded vector document. Moving the
 // camera never rewrites vectors, page dimensions, metadata or save revisions.
+import {paperStyleOf,checkedPaperStyle,paintPaperPattern} from './paper.js';
 export const MAX_WORLD_COORD = 1e12;
 export const MIN_VIEW_SCALE = 1e-6;
 export const MAX_VIEW_SCALE = 16;
@@ -62,18 +63,13 @@ export function createInfiniteInkCanvas(host,options={}) {
   let undoStack=[],redoStack=[];
   const boundsCache=new WeakMap(),touchesMap=new Map(),listeners=[];
   const bounds=stroke=>{let result=boundsCache.get(stroke);if(!result){result=strokeBounds(stroke);boundsCache.set(stroke,result);}return result;};
-  const state=()=>options.onStateChange?.({canUndo:undoStack.length>0,canRedo:redoStack.length>0,drawing:!!active,disabled,fingerDrawing,tool});
+  const state=()=>options.onStateChange?.({canUndo:undoStack.length>0,canRedo:redoStack.length>0,drawing:!!active,disabled,fingerDrawing,tool,paperStyle:paperStyleOf(document)});
   const report=error=>{options.onError?.(error);};
   const getView=()=>({...camera});
   const notifyView=()=>options.onViewChange?.(getView());
   const viewportBounds=()=>({left:camera.x,top:camera.y,right:camera.x+cssWidth/camera.scale,bottom:camera.y+cssHeight/camera.scale});
   function paintRules(context,area,scale,originX=0,originY=0) {
-    if(!document.ruled)return;
-    // At distant zoom levels skip crowded lines while retaining world alignment.
-    const step=32*Math.max(1,Math.ceil(6/(32*scale)));
-    context.beginPath();context.lineWidth=1/scale;context.strokeStyle='#d9e2eb';
-    for(let y=Math.ceil(area.top/step)*step;y<=area.bottom;y+=step){context.moveTo(area.left-originX,y-originY);context.lineTo(area.right-originX,y-originY);}
-    context.stroke();
+    paintPaperPattern(context,paperStyleOf(document),area,scale,originX,originY);
   }
   function render() {
     if(disposed||!cssWidth||!cssHeight)return;
@@ -225,7 +221,8 @@ export function createInfiniteInkCanvas(host,options={}) {
     if(next.fingerDrawing!=null)fingerDrawing=!!next.fingerDrawing;
     canvas.style.cursor=tool==='eraser'?'cell':'crosshair';state();
   }
-  function setRuled(ruled){if(disabled)return;finish();if(document.ruled===!!ruled)return;history(document);edit({...document,ruled:!!ruled});changed();}
+  function setPaperStyle(value){if(disabled)return;const style=checkedPaperStyle(value);finish();if(paperStyleOf(document)===style)return;history(document);edit({...document,paperStyle:style,ruled:style==='ruled'});changed();}
+  function setRuled(ruled){setPaperStyle(ruled?'ruled':'plain');}
   function undo(){if(disabled)return;finish();if(!undoStack.length)return;redoStack.push(document);document=undoStack.pop();changed();}
   function redo(){if(disabled)return;finish();if(!redoStack.length)return;undoStack.push(document);document=redoStack.pop();changed();}
   function clear(){if(disabled)return;finish();if(!document.strokes.length)return;history(document);edit({...document,strokes:[]});changed();}
@@ -245,5 +242,5 @@ export function createInfiniteInkCanvas(host,options={}) {
   }
   function finalize(){finish();return getDocument();}
   function dispose(){if(disposed)return;finish();disposed=true;observer?.disconnect();view.removeEventListener('resize',resize);if(frame)view.cancelAnimationFrame(frame);for(const [type,listener,opts]of listeners)canvas.removeEventListener(type,listener,opts);touchesMap.clear();navigation=null;canvas.width=1;canvas.height=1;canvas.remove();Object.assign(host.style,oldStyles);undoStack=[];redoStack=[];}
-  return {getDocument,finalize,setTool,setRuled,undo,redo,clear,setDisabled,exportPNG,getExportInfo,dispose,getView,setView,resetView,fitContent};
+  return {getDocument,finalize,setTool,setRuled,setPaperStyle,undo,redo,clear,setDisabled,exportPNG,getExportInfo,dispose,getView,setView,resetView,fitContent};
 }

@@ -1,0 +1,11 @@
+/* The selected image stays whole in every posture; matching color fills the viewport. */
+.notebook-cover { position:fixed; top:0; left:0; width:100%; height:100dvh; z-index:90; overflow:hidden; background:#101112; color:#fff; --cover-button-bg:rgb(0 0 0 / .64); --cover-button-border:rgb(255 255 255 / .5); }
+.notebook-cover[hidden] { display:none!important; }
+.notebook-cover[data-cover-color="white"] { background:#f8f8f7; color:#141619; --cover-button-bg:rgb(255 255 255 / .88); --cover-button-border:rgb(0 0 0 / .38); }
+.cover-surface { display:block; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0; background:transparent; color:inherit; cursor:pointer; touch-action:pan-y; -webkit-tap-highlight-color:transparent; }
+.cover-art { display:block; width:100%; height:100%; object-fit:contain; object-position:center; pointer-events:none; user-select:none; -webkit-user-select:none; }
+.cover-control { position:absolute; z-index:1; min-height:44px; border:1px solid var(--cover-button-border); border-radius:24px; padding:8px 18px; background:var(--cover-button-bg); color:inherit; font:600 15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; cursor:pointer; }
+.cover-control:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+.cover-settings { top:calc(var(--app-safe-top,0px) + 12px); right:calc(var(--app-safe-right,0px) + 12px); }
+.cover-open { bottom:calc(var(--app-safe-bottom,0px) + 20px); left:50%; transform:translateX(-50%); white-space:nowrap; }
+@media(max-height:450px){.cover-settings{top:calc(var(--app-safe-top,0px) + 6px);}.cover-open{bottom:calc(var(--app-safe-bottom,0px) + 8px);}}

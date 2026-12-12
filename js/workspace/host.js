@@ -4,9 +4,18 @@ import {initTheme,applyTheme,currentThemeId} from '../theme.js';
 import {showAppSettings} from '../settings/ui.js';
 import {toast} from '../toast.js';
 import {HEALTH_SYNC_EVENT} from '../habit.js';
+import {readCoverPreferences,COVER_KEY,COVER_SETTINGS_EVENT} from '../cover/preferences.js';
+import {createCoverScreen} from '../cover/screen.js';
+import {healthBridge,REQUEST_TTL_MS} from '../health/bridge.js';
+
+function pendingHealthReturn(){
+ try{const request=healthBridge.pending();if(!request)return false;const age=Date.now()-request.issued_at;return age>=-120000&&age<REQUEST_TTL_MS;}
+ catch{return false;}
+}
 
 export const WORKSPACE_MIN_WIDTH=640;
 export function initWorkspaceHost(){
+ const healthReturn=location.hash==='#health-return'||pendingHealthReturn();
  document.documentElement.dataset.workspaceHost='true';
  const initial=readWorkspacePreferences();let preferences=initial,active='left',split=false;
  const shell=document.getElementById('app-shell'),header=document.getElementById('app-header');
@@ -18,6 +27,8 @@ export function initWorkspaceHost(){
  const stage=document.createElement('div');stage.id='workspace-stage';
  shell.append(visible,stage);
  const frames=new Map();
+ const paneFocus=new Map();
+ let cover;
  const api=side=>frames.get(side)?.contentWindow?.__sthWorkspacePane;
  function activate(side){if(!frames.has(side))return;active=side;paint();}
  function routeChanged(side,tab){if(side===active)localStorage.setItem('sth_v3_active_tab',tab);}
@@ -27,6 +38,9 @@ export function initWorkspaceHost(){
  function createPane(side,page,useDefaults){
   if(frames.has(side))return frames.get(side);
   const frame=document.createElement('iframe');frame.id='workspace-'+side;frame.dataset.workspacePane=side;frame.title=side==='left'?'手帳の左画面':'手帳の右画面';
+  frame.addEventListener('load',()=>frame.contentDocument?.addEventListener('focusin',event=>{
+   if(event.target.matches('input,textarea,select,[contenteditable="true"]'))paneFocus.set(side,event.target);
+  }));
   const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('workspace-pane',side);url.searchParams.set('workspace-page',page);url.searchParams.set('workspace-default',useDefaults?'1':'0');url.searchParams.set('workspace-layout',split?'split':'single');
   if(side==='left'&&location.hash==='#health-return'){url.hash='health-return';history.replaceState(null,'',location.pathname+location.search);}
   frame.src=url.href;frames.set(side,frame);stage.append(frame);return frame;
@@ -49,7 +63,7 @@ export function initWorkspaceHost(){
  const wide=innerWidth>=WORKSPACE_MIN_WIDTH;
  split=wide&&initial.enabled;
  let single='task';try{const saved=localStorage.getItem('sth_v3_active_tab');single=WORKSPACE_PAGES.some(p=>p.id===saved)?saved:['daily','weekly'].includes(saved)?'calendar':'task';}catch{}
- createPane('left',location.hash==='#health-return'?'habit':split?initial.left:single,split);
+ createPane('left',healthReturn?'habit':split?initial.left:single,split);
  paint();
  document.getElementById('workspace-visible-left').addEventListener('click',()=>activate('left'));
  document.getElementById('workspace-visible-right').addEventListener('click',()=>activate('right'));
@@ -60,12 +74,15 @@ export function initWorkspaceHost(){
  document.getElementById('btn-refresh').addEventListener('click',()=>{
   const pane=api(active);if(pane)pane.refresh();else toast('画面を準備しています。少し待ってから更新してください。','info');
  });
- document.getElementById('btn-settings').addEventListener('click',()=>{
+ function openSettings(){
   const side=active;
-  showAppSettings({onOpenHealthSettings:()=>api(side)?.openHealthSettings(),onInspectHealthSteps:()=>api(side)?.inspectSteps(),
+  if(cover?.isVisible())cover.suspend();
+  showAppSettings({onOpenHealthSettings:()=>{cover?.hide();api(side)?.openHealthSettings();},onInspectHealthSteps:()=>{cover?.hide();api(side)?.inspectSteps();},
    healthAdapter:{getView:()=>api(side)?.getHealthView()||{message:'画面を準備しています…',pending:false,saving:true,enabled:false,inspectAvailable:false},cancel:()=>api(side)?.cancelHealth(),resume:()=>api(side)?.resumeHealth()},
+   onOpenCover:options=>cover?.show(options),onClosed:()=>cover?.resume(),
   });
- });
+ }
+ document.getElementById('btn-settings').addEventListener('click',openSettings);
  const sizeToViewport=()=>{const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;shell.style.height=Math.max(0,bottom)+'px';};
  window.addEventListener('resize',()=>{sizeToViewport();paint();});
  window.addEventListener('orientationchange',()=>{sizeToViewport();paint();});
@@ -74,10 +91,18 @@ export function initWorkspaceHost(){
  window.visualViewport?.addEventListener('scroll',sizeToViewport);
  sizeToViewport();
  window.addEventListener('workspace-settings-change',()=>{preferences=readWorkspacePreferences();paint();});
+ window.addEventListener(COVER_SETTINGS_EVENT,()=>cover?.refresh());
  window.addEventListener('storage',event=>{
   if(event.key===WORKSPACE_KEY){preferences=readWorkspacePreferences();paint();}
   if(event.key==='sth_v3_theme')applyTheme(currentThemeId());
+  if(event.key===COVER_KEY)cover?.refresh();
  });
  initTheme();
+ cover=createCoverScreen({shell,onSettings:openSettings,getFocusTarget:()=>{
+  const remembered=paneFocus.get(active);if(remembered?.isConnected)return remembered;
+  const target=frames.get(active)?.contentDocument?.activeElement;
+  return target&&!['BODY','HTML'].includes(target.tagName)?target:document.activeElement;
+ }});
+ if(readCoverPreferences().enabled&&!healthReturn)cover.show();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(error=>console.warn('SW register failed',error));
 }

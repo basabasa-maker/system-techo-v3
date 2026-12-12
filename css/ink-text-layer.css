@@ -1,0 +1,16 @@
+/* This layer lives inside the logical paper, never fixed to the viewport. */
+.ink-text-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.ink-text-block { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:auto; }
+.ink-text-input { display:block; box-sizing:border-box; width:100%; min-height:32px; margin:0; padding:0; border:0; border-radius:0; outline:none; resize:none; overflow:hidden; background:transparent; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-all; -webkit-user-select:text; user-select:text; touch-action:manipulation; }
+.ink-text-block.is-selected:not(.is-moving) .ink-text-input:focus { outline:1px dashed #4d90fe; outline-offset:3px; }
+.ink-text-controls { position:absolute; left:0; top:-29px; height:28px; display:flex; gap:4px; opacity:0; pointer-events:none; transform-origin:left bottom; }
+.ink-text-block:hover .ink-text-controls,.ink-text-block.is-selected .ink-text-controls { opacity:1; pointer-events:auto; }
+.ink-text-controls button { min-height:28px; border:1px solid #b6c7d4; border-radius:6px; font:12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif; color:#172b4d; background:#fff; }
+.ink-text-move { padding:3px 7px; touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.ink-text-menu { min-width:32px; padding:2px 7px; }
+.ink-text-block.is-moving { z-index:3; }
+.ink-text-block.is-moving .ink-text-input { outline:2px solid #4d90fe; outline-offset:3px; }
+.ink-text-block.is-moving .ink-text-move { cursor:grabbing; }
+.ink-text-menu-items { position:absolute; top:0; right:0; z-index:4; padding:6px; border:1px solid #b6c7d4; background:#fff; border-radius:8px; box-shadow:0 3px 12px #0002; transform-origin:right top; }
+.ink-text-menu-items[hidden] { display:none; }
+.ink-text-remove { min-height:44px; padding:6px 10px; border:0; border-radius:6px; white-space:nowrap; background:#fff; color:#b92d36; font:14px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; }

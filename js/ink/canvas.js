@@ -1,5 +1,6 @@
 // Vector ink is the source of truth. Canvas pixels are only a disposable view.
 // No storage, account or network access belongs in this module.
+import {paperStyleOf,checkedPaperStyle,paintPaperPattern} from './paper.js';
 const MAX_BACKING_PIXELS = 8_000_000;
 const MAX_BACKING_SIDE = 8192;
 const HISTORY_LIMIT = 50;
@@ -37,13 +38,9 @@ function paintStroke(context, stroke) {
   context.stroke();
 }
 
-function paintPage(context, document, activeStroke = null) {
+function paintPage(context, document, activeStroke = null, scale = 1) {
   context.fillStyle = '#ffffff'; context.fillRect(0, 0, document.width, document.height);
-  if (document.ruled) {
-    context.beginPath(); context.lineWidth = 1; context.strokeStyle = '#d9e2eb';
-    for (let y = 32; y < document.height; y += 32) { context.moveTo(0, y); context.lineTo(document.width, y); }
-    context.stroke();
-  }
+  paintPaperPattern(context,paperStyleOf(document),{left:0,top:0,right:document.width,bottom:document.height},scale);
   for (const stroke of document.strokes) paintStroke(context, stroke);
   if (activeStroke) paintStroke(context, activeStroke);
 }
@@ -83,17 +80,17 @@ export function createInkCanvas(host, options = {}) {
   if (!context) { page.remove(); throw new Error('このブラウザでは手書き描画を利用できません。'); }
   let tool = 'pen', color = '#243247', width = 3, fingerDrawing = Boolean(options.fingerDrawing);
   let disabled = Boolean(options.disabled), disposed = false, active = null, navigation = null;
-  let undoStack = [], redoStack = [], scale = 1, backingScale = 1, renderFrame = 0;
+  let undoStack = [], redoStack = [], scale = 1, backingScale = 1, renderFrame = 0, minimumContentHeight = 0;
   const listeners = [];
   const listen = (type, callback, opts) => { canvas.addEventListener(type, callback, opts); listeners.push([type, callback, opts]); };
 
   function state() {
-    options.onStateChange?.({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, drawing: Boolean(active), disabled, fingerDrawing, tool });
+    options.onStateChange?.({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, drawing: Boolean(active), disabled, fingerDrawing, tool, paperStyle:paperStyleOf(document) });
   }
   function render() {
     if (disposed) return;
     context.setTransform(backingScale * scale, 0, 0, backingScale * scale, 0, 0);
-    paintPage(context, document, active?.kind === 'pen' ? active.stroke : null);
+    paintPage(context, document, active?.kind === 'pen' ? active.stroke : null,scale);
   }
   function requestRender() {
     if (!renderFrame) renderFrame = view.requestAnimationFrame(() => { renderFrame = 0; render(); });
@@ -199,18 +196,34 @@ export function createInkCanvas(host, options = {}) {
     if (next.fingerDrawing != null) fingerDrawing = Boolean(next.fingerDrawing);
     canvas.style.cursor = tool === 'eraser' ? 'cell' : 'crosshair'; state();
   }
-  function setRuled(ruled) {
+  function setPaperStyle(value) {
     if (disabled) return;
-    finish(); if (document.ruled === Boolean(ruled)) return;
-    history(document); document = { ...document, ruled: Boolean(ruled) }; changed();
+    const style=checkedPaperStyle(value);
+    finish(); if (paperStyleOf(document) === style) return;
+    history(document); document = { ...document, paperStyle:style, ruled:style==='ruled' }; changed();
   }
+  function setRuled(ruled) { setPaperStyle(ruled?'ruled':'plain'); }
+  // Called only after an explicit text add/edit/move needs more paper. Reading
+  // or resizing the viewport must never migrate the authored page dimensions.
+  function ensureHeight(minHeight) {
+    if (disabled) return false;
+    if (!finite(minHeight) || minHeight <= 0 || minHeight > 65536) throw new TypeError('紙面の高さが範囲を超えています。元のページは変更していません。');
+    const height = Math.ceil(minHeight / 32) * 32;
+    minimumContentHeight = Math.max(minimumContentHeight, height);
+    if (height <= document.height) return false;
+    // Text has its own editing history. Paper extension must not become a
+    // separate undo step that can hide that text after a pen/style undo.
+    finish(); document = { ...document, height }; resize(); changed();
+    return true;
+  }
+  const retainContentHeight = snapshot => snapshot.height < minimumContentHeight ? { ...snapshot, height: minimumContentHeight } : snapshot;
   function undo() {
     if (disabled) return; finish(); if (!undoStack.length) return;
-    redoStack.push(document); document = undoStack.pop(); resize(); changed();
+    redoStack.push(document); document = retainContentHeight(undoStack.pop()); resize(); changed();
   }
   function redo() {
     if (disabled) return; finish(); if (!redoStack.length) return;
-    undoStack.push(document); document = redoStack.pop(); resize(); changed();
+    undoStack.push(document); document = retainContentHeight(redoStack.pop()); resize(); changed();
   }
   function clear() {
     if (disabled) return; finish(); if (!document.strokes.length) return;
@@ -223,7 +236,7 @@ export function createInkCanvas(host, options = {}) {
     const factor = Math.min(1, Math.sqrt(MAX_BACKING_PIXELS / (document.width * document.height)), MAX_BACKING_SIDE / document.width, MAX_BACKING_SIDE / document.height);
     exported.width = Math.max(1, Math.round(document.width * factor)); exported.height = Math.max(1, Math.round(document.height * factor));
     const output = exported.getContext('2d', { alpha: false });
-    output.scale(factor, factor); paintPage(output, document);
+    output.scale(factor, factor); paintPage(output, document,null,factor);
     return new Promise((resolve, reject) => exported.toBlob(blob => { exported.width = 1; exported.height = 1; blob ? resolve(blob) : reject(new Error('画像を書き出せませんでした。')); }, 'image/png'));
   }
   function dispose() {
@@ -236,5 +249,5 @@ export function createInkCanvas(host, options = {}) {
     Object.assign(host.style, previousStyles);
     undoStack = []; redoStack = [];
   }
-  return { getDocument, finalize, setTool, setRuled, undo, redo, clear, setDisabled, exportPNG, dispose };
+  return { getDocument, finalize, setTool, setRuled, setPaperStyle, ensureHeight, undo, redo, clear, setDisabled, exportPNG, dispose };
 }

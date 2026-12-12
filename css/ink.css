@@ -15,6 +15,15 @@
 .ink-title { margin:0; padding:6px 14px; width:100%; min-height:42px; font:600 20px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; border:0; border-radius:0; color:var(--paper-ink); background:var(--paper); }
 .ink-toolbar { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; overflow-x:auto; overflow-y:hidden; padding:6px 10px; border-block:1px solid var(--paper-line); flex:0 0 auto; scrollbar-width:thin; }
 .ink-toolbar > * { flex:0 0 auto; }
+.ink-tool-group { display:flex; align-items:center; gap:4px; padding-right:6px; border-right:1px solid var(--paper-line); }
+.ink-toolbar .ink-button { background:transparent; border-color:transparent; }
+.ink-toolbar .ink-button[aria-pressed="true"] { color:var(--paper); background:var(--paper-ink); border-color:var(--paper-ink); }
+.ink-toolbar .ink-history { width:38px; padding-inline:0; font-size:22px; }
+.ink-paper-choice { display:flex; align-items:center; }
+.ink-paper-choice select { max-width:105px; }
+.ink-tool-panel { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:8px 12px; max-height:38%; overflow:auto; border-bottom:1px solid var(--paper-line); color:var(--paper-ink); background:var(--paper); }
+.ink-tool-panel label { display:flex; align-items:center; gap:6px; font-size:13px; }
+.ink-tool-panel select { min-height:40px; border:1px solid var(--paper-line); border-radius:8px; padding:4px 8px; background:var(--paper); color:var(--paper-ink); font:inherit; }
 .ink-button,.ink-toolbar select { min-height:40px; border:1px solid var(--paper-line); background:var(--paper); color:var(--paper-ink); padding:6px 10px; border-radius:10px; font:inherit; font-size:14px; white-space:nowrap; }
 .ink-button[aria-pressed="true"] { border-color:var(--paper-ink); background:var(--paper-line); }
 .ink-button:disabled { opacity:.4; }
@@ -23,8 +32,10 @@
 .ink-color-label input { width:34px; height:36px; padding:2px; background:transparent; border:0; }
 .ink-workspace { flex:1 1 0; min-height:0; position:relative; overflow:hidden; background:#d9dddf; }
 #ink-canvas-host { height:100%; min-height:0; overflow:auto; overscroll-behavior:contain; }
-#ink-text { width:100%; height:100%; resize:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; border:0; border-radius:0; padding:0 16px 64px; font:17px/32px -apple-system,BlinkMacSystemFont,sans-serif; background:#fffefa; color:#172b4d; outline-offset:-3px; }
+#ink-text { width:100%; height:100%; resize:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; border:0; border-radius:0; padding:0 16px 64px; font:17px/32px -apple-system,BlinkMacSystemFont,sans-serif; background:#fff; color:#172b4d; outline-offset:-3px; }
 #ink-text.ink-ruled-text { background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#d4dce1 31px,#d4dce1 32px); background-origin:content-box; background-attachment:local; }
+#ink-text[data-paper-style="grid"] { background-image:linear-gradient(to right,#e4e7eb 1px,transparent 1px),linear-gradient(to bottom,#e4e7eb 1px,transparent 1px); background-size:32px 32px; background-origin:content-box; background-attachment:local; }
+#ink-text[data-paper-style="dots"] { background-image:radial-gradient(circle,#c6cdd5 1px,transparent 1px); background-size:32px 32px; background-position:0 0; background-origin:content-box; background-attachment:local; }
 .ink-status { min-height:22px; max-height:44px; padding:3px 12px; font-size:12px; line-height:18px; color:var(--paper-sub); overflow-y:auto; }
 .ink-actions { padding:0 12px calc(4px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--paper-line); max-height:38%; overflow:auto; }
 .ink-actions summary { min-height:36px; padding-top:8px; cursor:pointer; font-size:14px; }
@@ -40,3 +51,12 @@
 
 .ink-space-help { margin:0; padding:5px 12px; color:var(--paper-sub); font-size:12px; line-height:18px; }
 @media(max-height:450px) { .ink-space-help,.ink-scribble-help {display:none;} }
+@media(max-height:350px) {
+  .ink-heading { min-height:30px; }
+  .ink-heading .btn-back,.ink-heading .ink-button { min-height:30px; }
+  .ink-title { min-height:28px; padding-block:0; font-size:16px; }
+  .ink-toolbar .ink-button,.ink-toolbar select { min-height:32px; padding-block:3px; }
+  .ink-status { min-height:16px; max-height:32px; line-height:16px; font-size:11px; }
+  .ink-actions { padding-bottom:0; }
+  .ink-actions summary { min-height:26px; }
+}

@@ -79,6 +79,16 @@ class AppReleaseTests(unittest.TestCase):
         self.assertIn('content="2.10.3"', page)
         self.assertEqual(json.loads((self.root / 'version.json').read_text())['version'], '2.10.3')
 
+    def test_nested_cover_images_are_verified_for_offline_startup(self):
+        cover = self.root / 'icons/covers/cover-black.png'
+        cover.parent.mkdir(parents=True)
+        cover.write_bytes(b'isolated cover image bytes')
+        result = self.run_writer()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        assets = {asset['path']: asset['sha256'] for asset in json.loads((self.root / 'version.json').read_text())['assets']}
+        self.assertIn('icons/covers/cover-black.png', assets)
+        self.assertEqual(assets['icons/covers/cover-black.png'], hashlib.sha256(cover.read_bytes()).hexdigest())
+
     def test_invalid_or_missing_release_version_leaves_both_outputs_unchanged(self):
         for value in ['{', '{}', '[]', '{"version":1}', '{"version":"01.0.0"}', '{"version":"1.0"}', '{"version":"20261129-133857"}']:
             with self.subTest(value=value):

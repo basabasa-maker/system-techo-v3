@@ -101,8 +101,8 @@ async function scenario(name,fn){
  });
  await scenario('application version uses semantic numbering instead of a date build',async({page,posts,values})=>{
   await openSettings(page);
-  assert.equal(await page.locator('#settings-current-build').innerText(),'1.0.0');
-  assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),'1.0.0');
+  assert.equal(await page.locator('#settings-current-build').innerText(),JSON.parse(fs.readFileSync(path.join(root,'app-release.json'),'utf8')).version);
+  assert.equal(await page.locator('meta[name="app-version"]').getAttribute('content'),JSON.parse(fs.readFileSync(path.join(root,'app-release.json'),'utf8')).version);
   assert.match(await page.locator('meta[name="app-build"]').getAttribute('content'),/^\d{8}-\d{6}$/);
   assert.equal(await page.locator('#settings-health-release').innerText(),'1.0.1','Shortcut component release stays independent');
   assert.equal(posts.length,0);assert.deepEqual(values,initialValues);

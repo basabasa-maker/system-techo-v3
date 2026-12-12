@@ -33,7 +33,9 @@ export async function showInkTextToMemo({title='',text='',exportImage,exportInfo
   document.body.appendChild(modal);
   const inputTitle=modal.querySelector('#ink-import-title'),inputText=modal.querySelector('#ink-import-text'),save=modal.querySelector('#ink-import-save'),cancel=modal.querySelector('#ink-import-cancel'),status=modal.querySelector('#ink-import-status');
   inputTitle.value=title;inputText.value=text;
-  const initialTitle=title,initialText=text;
+  // Native textareas normalize CRLF. Compare the displayed initial value so
+  // cancelling an untouched legacy page does not report an invented edit.
+  const initialTitle=inputTitle.value,initialText=inputText.value;
   let imageUrl=null,shareFile=null,busy=false,closed=false;
   const imageArea=modal.querySelector('.ink-import-image-area'),imageStatus=modal.querySelector('#ink-import-image-status');
   if(text.trim()&&!exportImage)imageArea.hidden=true;

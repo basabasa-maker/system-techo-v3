@@ -12,6 +12,8 @@
 
 ## 1.5.0の追加（公開前候補）
 
+表紙はjs/cover/、紙種はjs/ink/paper.js、紙面上の編集文字はjs/ink/text-{model,layer,export}.jsへ分離。既存の筆跡・本文・未知JSONと保存先を維持し、GAS/DBスキーマは変更しない。[追加仕様](notebook-cover-and-paper.md)。
+
 アプリ内の左右2画面はworkspace/のホスト・表示設定・編集リース・共有送信へ分離。app.jsはホスト/単独runtimeの入口となり、左右の既存機能はapp-runtime.jsで同じ保存先を使う。幅変更は表示だけを変更し、ペインを再生成しない。[仕様と検証](two-pane-workspace.md)。
 
 ## 全体の流れ

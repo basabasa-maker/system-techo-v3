@@ -86,7 +86,7 @@ def main():
 
     paths = [root / name for name in ['app-release.json', 'index.html', 'sw.js', 'manifest.json', 'privacy.html', 'support.html']]
     paths += list((root / 'js').rglob('*.js')) + list((root / 'css').glob('*.css'))
-    paths += [path for path in (root / 'icons').iterdir() if path.is_file()]
+    paths += [path for path in (root / 'icons').rglob('*') if path.is_file()]
     paths += list((root / 'vendor').rglob('*.js'))
     paths += [root / 'shortcuts/health-bridge' / name for name in ['system-techo-health.shortcut', 'system-techo-health.zip']]
     paths = sorted(set(paths))
