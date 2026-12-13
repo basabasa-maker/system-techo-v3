@@ -13,6 +13,8 @@
 
 公開：実装commit `e13b548fcc8511c060c37fb4a950d2f0617fabef`、Pages run49175065629成功。公開descriptor・通常URLのHTMLと124静的資産の全SHA一致を確認。GAS/Shortcut/保存DBは変更せず、iPhoneアプリ本体1.6.0(3)は保持する。
 
+公開画面の隔離Chrome検証も成功：設定1.6.1、native相当466px＋右安全域84pxでタブ列x0/幅466px、食事/習慣の実タップ6回で選択と表示が一致。記録APIは12件すべて合成応答へ差し替え、POST0・本番記録読取0・page error0。専用browser/contextは終了。詳細は非公開成果物app-1.6.1/release/smoke/。
+
 ## 1.6.0（2026-12-13 Web版公開済み）
 
 当初の未公開1.5.1修正候補を含め、本人のiPhoneアプリ版開発承認により1.6.0へ統合。Pages run49060977671成功、公開124資産SHAと設定1.6.0を照合。
@@ -92,4 +94,3 @@
 
 公開確認：Pages run46229090365成功。正本・HTML・descriptorは1.0.0、72静的ファイルSHA一致、公開設定画面の1.0.0表示を実データ通信を遮断して確認。GAS・Shortcut・記録の変更なし。
 
-公開画面の隔離Chrome検証も成功：設定1.6.1、native相当466px＋右安全域84pxでタブ列x0/幅466px、食事/習慣の実タップ6回で選択と表示が一致。記録APIは12件すべて合成応答へ差し替え、POST0・本番記録読取0・page error0。専用browser/contextは終了。詳細は非公開成果物app-1.6.1/release/smoke/。
