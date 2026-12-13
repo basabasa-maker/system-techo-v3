@@ -8,7 +8,7 @@ UIKitの単一Sceneで既存のWeb手帳を表示する。表示中のWKWebView�
 - iOS17以降のUUID付き`WKWebsiteDataStore`へ保存する。既存PWAやdefaultStoreの保存領域は操作しない。
 - Xcode27.2/iOS27.2 SDKでSimulatorテスト用buildと署名なし実機向けRelease buildを確認した。Duo専用Simulator runtimeで実アプリの全域表示・展開/折りたたみ・縦横を追試した。詳細は下記。27.3実機の完了とは報告しない。
 - 実機署名、端末インストール、TestFlight/App Store申請、Duo実機/Pencil/Health/Shortcutsのデータ読取りは未実施。
-- Web側の`native-transfer.html`と転送moduleは同じ公開originへ配布される必要がある。作成時点では未公開。production URLの正常な引き継ぎ完了はまだ検証できない。
+- Web側の`native-transfer.html`と転送moduleはWeb版1.6.0として同じ公開originへ配布済み。本人データの引き継ぎと実機での完了は未確認。
 
 DuoのApple対応表: <https://developer.apple.com/iphone-duo/prepare/>。UIViewControllerのstatusbar表示制御と、DuoのSDKによる画面サイズ適応は別に確認する。
 
@@ -59,6 +59,8 @@ swiftc -D DEBUG native/ios/BasabasaTecho/URLPolicy.swift \
 ```
 
 実機インストールにはAppleの正規署名設定が必要。Teamは未指定で、本人の署名/アカウントを勝手に使わない。
+
+USBを使わない本人向け配布は[TestFlight準備](../../docs/native-testflight.md)を参照。現在のnative番号は1.6.0、内部build3。1024pxの不透明アイコンとUserDefaults用PrivacyInfoを追加し、Releaseの署名なしarchiveを確認した。現在Xcodeに見えているのはPersonal Teamだけで、TestFlightへのアップロード・署名・配布はまだ行っていない。archiveが作れたことをインストール可能なIPAや配布リンク完成とは扱わない。
 
 DEBUGだけ`BASABASA_TEST_BASE_URL=http://127.0.0.1:port/scope/`を受け付ける。他host/https外部/credentials/query/fragmentは不可。Releaseはこの環境変数を無視する。fixtureではorigin別UserDefaultsキーを使い、productionのactive UUIDとは別管理。`BASABASA_TEST_FRESH_STORE=1`は既存のfixture storeを削除せず新UUIDで起動する。
 

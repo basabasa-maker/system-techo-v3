@@ -101,3 +101,8 @@ newcameraのGUIケースと、情報リンクtarget=_blank後の実原稿保持�
 iPhoneアプリ試作ソースも同じリポジトリで1.6.0として管理するが、署名・実機導入・TestFlight/App Storeの無線配布は未実施。Web更新だけでDuoのOS時計領域は使えるようにならない。通常Duoシミュレーターの開閉・縦横と、未確認の実機27.3/OS分割/Pencil/Health、未解決の仮想Resize modeを区別する。GAS/Shortcut/既存DBの変更や記録の移行・消去はない。
 
 証拠はDocuments/Codex/2026-11-24/task-6/app-1.6.0/release/。検証用headless browserは全て終了し、既存の画像ZIP/generated_imagesは公開commitへ含めず保持。本人のブラウザタブには触れていない。Macは本人がロックしていないと明言。接続再選択とCUA reset後はDevice Hub操作にnot approvedと返り、画面操作不可の原因をMacのロックと断定しない。USB接続・解除の再依頼はせず、今回の静的公開には画面操作を使っていない。
+
+
+## USBなしのiPhoneアプリ配布準備（Web公開後）
+
+本人がnative本体の配布を明示依頼。Xcodeの現在のaccountには無料Personal Teamのみ確認できた。本人へ有料登録済み別accountの有無を質問中。USBを再要求せず、本人のみの内部TestFlightを準備する。native1.6.0(build3)の署名なしRelease archive成功、opaque1024 AppIconとPrivacyInfoの同梱を確認。Web1.6.0の124資産は変更なし。署名・Appleへのupload・招待は未実施。現在のblockerは有料チームとApp Store Connectの配布設定。詳細native-testflight.md、非公開成果物native-distribution/readiness-build3.json。
