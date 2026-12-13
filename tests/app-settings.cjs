@@ -146,6 +146,12 @@ async function scenario(name,fn){
   if(process.env.COLOR_LAYOUT_REPORT)fs.writeFileSync(process.env.COLOR_LAYOUT_REPORT,JSON.stringify({geometry,theme:'mint',palette:12,recordPosts:posts.length},null,2));
  });
  await scenario('header settings fit mobile and expose blank operator/contact plus working information links',async({page,context,posts,values})=>{
+  assert.equal(await page.title(),'バサバサ手帳');
+  assert.equal(await page.locator('#app-header h1').innerText(),'バサバサ手帳');
+  assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),'バサバサ手帳');
+  const appManifest=await(await context.request.get(base+'/manifest.json')).json();
+  assert.equal(appManifest.name,'バサバサ手帳');assert.equal(appManifest.short_name,'バサバサ手帳');
+  assert.equal(appManifest.start_url,'/system-techo-v3/');assert.equal(appManifest.scope,'/system-techo-v3/');
   assert.equal(await page.locator('#btn-settings').count(),1,'global settings button exists');
   const header=await page.locator('#app-header').boundingBox();assert(header&&header.x>=0&&header.x+header.width<=390);
   for(const button of await page.locator('#app-header button').all()){const box=await button.boundingBox();assert(box&&box.x>=0&&box.x+box.width<=390,'header buttons stay on-screen');}
@@ -155,7 +161,7 @@ async function scenario(name,fn){
   assert.equal((await page.locator('#settings-operator').textContent()).trim(),'');assert.equal((await page.locator('#settings-contact').textContent()).trim(),'');
   for(const file of ['privacy.html','support.html']){
    const link=page.locator('.app-settings-modal a[href="'+file+'"]');assert.equal(await link.count(),1);
-   const response=await context.request.get(base+'/'+file);assert.equal(response.status(),200);assert((await response.text()).includes('システム手帳'));
+   const response=await context.request.get(base+'/'+file);assert.equal(response.status(),200);assert((await response.text()).includes('バサバサ手帳'));
   }
   const close=await page.locator('#settings-close').boundingBox();assert(close&&close.y>=0&&close.y+close.height<=844,'dialog close stays in viewport');
   if(process.env.SETTINGS_SCREENSHOT)await page.screenshot({path:process.env.SETTINGS_SCREENSHOT});

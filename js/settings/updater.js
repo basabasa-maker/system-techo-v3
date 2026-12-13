@@ -198,12 +198,20 @@ export function createAppUpdater(options = {}) {
     onProgress({ stage: 'worker', build });
     const failure = new AppUpdateError('WORKER_TIMEOUT', 'アプリの更新準備が完了しませんでした。今の画面を保ったまま停止しました。もう一度お試しください。');
     const deadline = Date.now() + timeoutMs;
+    const knownBuilds = new WeakMap();
     const registration = await bounded(Promise.resolve().then(() => serviceWorker.getRegistration(base.href)), timeoutMs, failure);
     if (!registration?.update) throw failure;
     await bounded(Promise.resolve().then(() => registration.update()), Math.max(1, deadline - Date.now()), failure);
     while (Date.now() < deadline) {
       const latest = await bounded(Promise.resolve().then(() => serviceWorker.getRegistration(base.href)), Math.max(1, deadline - Date.now()), failure);
-      const found = await workerBuild(latest?.active, Math.min(500, Math.max(1, deadline - Date.now())));
+      const active = latest?.active;
+      let found = active && knownBuilds.get(active);
+      // A worker's source/build is immutable. Do not keep waking a confirmed
+      // old worker while the browser is trying to replace it with the new one.
+      if (!found) {
+        found = await workerBuild(active, Math.min(500, Math.max(1, deadline - Date.now())));
+        if (active && found) knownBuilds.set(active, found);
+      }
       if (found === build) return true;
       const remaining = deadline - Date.now();
       if (remaining > 0) await new Promise(resolve => setTimeout(resolve, Math.min(100, remaining)));

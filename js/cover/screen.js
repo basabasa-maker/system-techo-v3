@@ -1,5 +1,6 @@
 import {COVER_ASSETS} from './assets.js';
 import {readCoverPreferences} from './preferences.js';
+import {bindViewportHeight} from '../viewport.js';
 
 function captureFocus(element){
  if(!element?.isConnected)return null;
@@ -26,10 +27,10 @@ export function createCoverScreen({shell,onSettings,getFocusTarget}={}){
  const image=root.querySelector('.cover-art'),openButton=root.querySelector('#cover-open'),settingsButton=root.querySelector('#cover-settings');
  let previousInert=false,previousHidden=null,restoreFocus=null,gesture=null,disposed=false;
  function setColor(color=readCoverPreferences().color){root.dataset.coverColor=color==='white'?'white':'black';image.src=COVER_ASSETS[root.dataset.coverColor];}
- function size(){const viewport=window.visualViewport;root.style.height=Math.max(0,viewport?viewport.height+viewport.offsetTop:window.innerHeight)+'px';}
+ const releaseViewport=bindViewportHeight(root);
  function show({color}={}){
   if(disposed)return;
-  setColor(color);size();
+  setColor(color);
   if(!root.hidden){resume();return;}
   restoreFocus=captureFocus(getFocusTarget?.()||document.activeElement);
   previousInert=shell.inert;previousHidden=shell.getAttribute('aria-hidden');shell.inert=true;shell.setAttribute('aria-hidden','true');
@@ -62,9 +63,7 @@ export function createCoverScreen({shell,onSettings,getFocusTarget}={}){
   else if(!event.shiftKey&&document.activeElement===openButton){event.preventDefault();settingsButton.focus({preventScroll:true});}
  });
  document.body.append(root);
- for(const event of ['resize','orientationchange','pageshow'])window.addEventListener(event,size);
- window.visualViewport?.addEventListener('resize',size);window.visualViewport?.addEventListener('scroll',size);
  return {show,hide,suspend,resume,refresh:()=>setColor(),isVisible:()=>!root.hidden,
-  dispose(){hide();disposed=true;root.remove();for(const event of ['resize','orientationchange','pageshow'])window.removeEventListener(event,size);window.visualViewport?.removeEventListener('resize',size);window.visualViewport?.removeEventListener('scroll',size);},
+  dispose(){hide();disposed=true;releaseViewport();root.remove();},
  };
 }

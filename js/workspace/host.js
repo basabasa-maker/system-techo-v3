@@ -7,6 +7,7 @@ import {HEALTH_SYNC_EVENT} from '../habit.js';
 import {readCoverPreferences,COVER_KEY,COVER_SETTINGS_EVENT} from '../cover/preferences.js';
 import {createCoverScreen} from '../cover/screen.js';
 import {healthBridge,REQUEST_TTL_MS} from '../health/bridge.js';
+import {bindViewportHeight} from '../viewport.js';
 
 function pendingHealthReturn(){
  try{const request=healthBridge.pending();if(!request)return false;const age=Date.now()-request.issued_at;return age>=-120000&&age<REQUEST_TTL_MS;}
@@ -15,6 +16,8 @@ function pendingHealthReturn(){
 
 export const WORKSPACE_MIN_WIDTH=640;
 export function initWorkspaceHost(){
+ const nativeShell=typeof window.webkit?.messageHandlers?.systemTechoTransfer?.postMessage==='function';
+ if(nativeShell)document.documentElement.dataset.nativeShell='true';
  const healthReturn=location.hash==='#health-return'||pendingHealthReturn();
  document.documentElement.dataset.workspaceHost='true';
  const initial=readWorkspacePreferences();let preferences=initial,active='left',split=false;
@@ -27,20 +30,45 @@ export function initWorkspaceHost(){
  const stage=document.createElement('div');stage.id='workspace-stage';
  shell.append(visible,stage);
  const frames=new Map();
+ // A camera at an edge reserves space for the top controls, not a full-height
+ // empty column beside every page. Keep paper/canvas width independent of it.
+ const safeProbe=nativeShell?document.createElement('span'):null;
+ if(safeProbe){
+  safeProbe.setAttribute('aria-hidden','true');
+  safeProbe.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:var(--app-safe-left);padding-right:var(--app-safe-right)';
+  document.body.append(safeProbe);
+ }
+ function updateNativePaneInsets(){
+  if(!safeProbe)return;
+  const css=getComputedStyle(safeProbe),left=parseFloat(css.paddingLeft)||0,right=parseFloat(css.paddingRight)||0;
+  for(const frame of frames.values()){
+   if(frame.hidden)continue;
+   const root=frame.contentDocument?.documentElement;if(!root)continue;
+   const bounds=frame.getBoundingClientRect();
+   root.dataset.nativeShell='true';
+   for(const [side,value] of Object.entries({left:Math.min(bounds.width,Math.max(0,left-bounds.left)),right:Math.min(bounds.width,Math.max(0,right-(innerWidth-bounds.right)))})){
+    const key='--workspace-camera-'+side,next=value+'px';
+    if(root.style.getPropertyValue(key)!==next)root.style.setProperty(key,next);
+   }
+  }
+ }
  const paneFocus=new Map();
  let cover;
  const api=side=>frames.get(side)?.contentWindow?.__sthWorkspacePane;
  function activate(side){if(!frames.has(side))return;active=side;paint();}
  function routeChanged(side,tab){if(side===active)localStorage.setItem('sth_v3_active_tab',tab);}
  function relayInk(sender,detail){for(const [side,frame]of frames)if(side!==sender&&api(side))frame.contentWindow.dispatchEvent(new frame.contentWindow.CustomEvent('workspace-ink-change',{detail}));}
- function paneReady(side){api(side)?.setLayout(split?'split':'single');paint();document.dispatchEvent(new Event(HEALTH_SYNC_EVENT));}
+ function paneReady(side){api(side)?.setLayout(split?'split':'single');paint();updateNativePaneInsets();document.dispatchEvent(new Event(HEALTH_SYNC_EVENT));}
  window.__sthWorkspace={activate,routeChanged,relayInk,paneReady,relayHealth:()=>document.dispatchEvent(new Event(HEALTH_SYNC_EVENT))};
  function createPane(side,page,useDefaults){
   if(frames.has(side))return frames.get(side);
   const frame=document.createElement('iframe');frame.id='workspace-'+side;frame.dataset.workspacePane=side;frame.title=side==='left'?'手帳の左画面':'手帳の右画面';
-  frame.addEventListener('load',()=>frame.contentDocument?.addEventListener('focusin',event=>{
-   if(event.target.matches('input,textarea,select,[contenteditable="true"]'))paneFocus.set(side,event.target);
-  }));
+  frame.addEventListener('load',()=>{
+   frame.contentDocument?.addEventListener('focusin',event=>{
+    if(event.target.matches('input,textarea,select,[contenteditable="true"]'))paneFocus.set(side,event.target);
+   });
+   updateNativePaneInsets();
+  });
   const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('workspace-pane',side);url.searchParams.set('workspace-page',page);url.searchParams.set('workspace-default',useDefaults?'1':'0');url.searchParams.set('workspace-layout',split?'split':'single');
   if(side==='left'&&location.hash==='#health-return'){url.hash='health-return';history.replaceState(null,'',location.pathname+location.search);}
   frame.src=url.href;frames.set(side,frame);stage.append(frame);return frame;
@@ -50,7 +78,10 @@ export function initWorkspaceHost(){
   split=wide&&preferences.enabled;
   if(split&&!frames.has('right'))createPane('right',initial.right,true);
   document.documentElement.dataset.workspaceLayout=split?'split':'single';
-  toggle.hidden=!wide;toggle.textContent=split?'1画面にする':'2画面にする';toggle.setAttribute('aria-pressed',String(split));
+  toggle.hidden=!wide;
+  const toggleLabel=split?'1画面にする':'2画面にする';
+  if(toggle.textContent!==toggleLabel)toggle.textContent=toggleLabel;
+  toggle.setAttribute('aria-pressed',String(split));
   document.getElementById('btn-refresh').hidden=split;
   visible.hidden=split||!frames.has('right');
   for(const [side,frame]of frames){
@@ -59,6 +90,7 @@ export function initWorkspaceHost(){
    const layout=split?'split':'single';
    if(frame.dataset.layout!==layout){frame.dataset.layout=layout;api(side)?.setLayout(layout);}
   }
+  updateNativePaneInsets();
  }
  const wide=innerWidth>=WORKSPACE_MIN_WIDTH;
  split=wide&&initial.enabled;
@@ -83,13 +115,12 @@ export function initWorkspaceHost(){
   });
  }
  document.getElementById('btn-settings').addEventListener('click',openSettings);
- const sizeToViewport=()=>{const viewport=window.visualViewport;const bottom=viewport?viewport.height+viewport.offsetTop:window.innerHeight;shell.style.height=Math.max(0,bottom)+'px';};
- window.addEventListener('resize',()=>{sizeToViewport();paint();});
- window.addEventListener('orientationchange',()=>{sizeToViewport();paint();});
- window.addEventListener('pageshow',()=>{sizeToViewport();paint();});
- window.visualViewport?.addEventListener('resize',sizeToViewport);
- window.visualViewport?.addEventListener('scroll',sizeToViewport);
- sizeToViewport();
+ let layoutWidth=innerWidth;
+ bindViewportHeight(shell,{onResize:()=>{
+  // Height/keyboard settling must not rebuild a button during pointer focus.
+  if(layoutWidth!==innerWidth){layoutWidth=innerWidth;paint();}
+  updateNativePaneInsets();
+ }});
  window.addEventListener('workspace-settings-change',()=>{preferences=readWorkspacePreferences();paint();});
  window.addEventListener(COVER_SETTINGS_EVENT,()=>cover?.refresh());
  window.addEventListener('storage',event=>{
@@ -103,6 +134,7 @@ export function initWorkspaceHost(){
   const target=frames.get(active)?.contentDocument?.activeElement;
   return target&&!['BODY','HTML'].includes(target.tagName)?target:document.activeElement;
  }});
+ window.__sthStartup?.ready();
  if(readCoverPreferences().enabled&&!healthReturn)cover.show();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(error=>console.warn('SW register failed',error));
 }

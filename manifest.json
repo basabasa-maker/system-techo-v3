@@ -1,6 +1,6 @@
 {
-  "name": "システム手帳",
-  "short_name": "手帳",
+  "name": "バサバサ手帳",
+  "short_name": "バサバサ手帳",
   "start_url": "/system-techo-v3/",
   "scope": "/system-techo-v3/",
   "display": "standalone",

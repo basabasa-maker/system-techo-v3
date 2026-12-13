@@ -88,6 +88,7 @@ function init() {
   switchTab(appState.activeTab);
   if (healthReturn && !healthBridge.pending()) showHealthReturnNotice();
   if(paneId)window.parent.__sthWorkspace?.paneReady(paneId);
+  window.__sthStartup?.ready();
 }
 
 function initTransferNotice() {

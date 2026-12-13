@@ -2,6 +2,7 @@
 // pullAll 禁止。push系は1件単位。
 
 import { GAS_URL } from "./config.js";
+import { assertSourceCanSend } from "./native-source-hold.js";
 
 // Read-only activity signal for safe in-app updates. Count the full response,
 // including its decoding; callers retain the same API and error behavior.
@@ -10,6 +11,7 @@ export function hasPendingWrites() { return pendingWrites > 0; }
 
 async function fetchJson(url, options) {
   const writing = options?.method?.toUpperCase() === "POST";
+  if (writing) assertSourceCanSend();
   if (writing) pendingWrites++;
   try {
     const res = await fetch(url, {

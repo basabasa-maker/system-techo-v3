@@ -1,0 +1,77 @@
+name: BasabasaTecho
+options:
+  bundleIdPrefix: com.basabasa
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: true
+  postGenCommand: python3 prepare-debug-info.py
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    MARKETING_VERSION: '1.6.0'
+    CURRENT_PROJECT_VERSION: '1'
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ''
+targets:
+  BasabasaTecho:
+    type: application
+    platform: iOS
+    sources:
+      - path: BasabasaTecho
+        excludes: ["Info*.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.basabasa.systemtecho
+        GENERATE_INFOPLIST_FILE: NO
+      configs:
+        Debug:
+          INFOPLIST_FILE: BasabasaTecho/Info-Debug.plist
+        Release:
+          INFOPLIST_FILE: BasabasaTecho/Info.plist
+    info:
+      path: BasabasaTecho/Info.plist
+      properties:
+        CFBundleDisplayName: バサバサ手帳
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Main
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        WKAppBoundDomains: [basabasa-maker.github.io]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.basabasa.systemtecho.health-return
+            CFBundleURLSchemes: [basabasatecho]
+    scheme:
+      testTargets: [BasabasaTechoUITests]
+      environmentVariables:
+        BASABASA_TEST_BASE_URL: $(BASABASA_TEST_BASE_URL)
+  BasabasaTechoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [tests/UI]
+    dependencies:
+      - target: BasabasaTecho
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.basabasa.systemtecho.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BasabasaTecho

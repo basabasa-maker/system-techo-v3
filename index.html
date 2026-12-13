@@ -7,14 +7,15 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="バサバサ手帳" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta name="app-version" content="1.5.0" />
-    <meta name="app-build" content="20261213-005518" />
+    <meta name="app-version" content="1.6.0" />
+    <meta name="app-build" content="20261213-093911" />
     <meta name="theme-color" content="#1e3a5f" />
-    <title>システム手帳</title>
+    <title>バサバサ手帳</title>
     <script>
       // 背景色を最初の描画前に反映（ちらつき防止）
       try {
@@ -28,7 +29,7 @@
     </script>
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="css/style.css?v=20261213-005518" />
+    <link rel="stylesheet" href="css/style.css?v=20261213-093911" />
     <link rel="stylesheet" href="css/goals.css" />
     <link rel="stylesheet" href="css/health.css" />
     <link rel="stylesheet" href="css/settings.css" />
@@ -49,7 +50,7 @@
   <body>
     <div id="app-shell">
       <header id="app-header">
-        <h1>システム手帳</h1>
+        <h1>バサバサ手帳</h1>
         <div class="header-btns">
         <button id="btn-settings" class="btn-settings" aria-label="設定">設定</button>
         <button id="btn-refresh" class="btn-refresh" aria-label="更新">
@@ -74,6 +75,35 @@
         <div id="tab-content"></div>
       </main>
     </div>
-    <script type="module" src="js/app.js?v=20261213-005518"></script>
+    <section id="app-startup" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9000;display:grid;place-content:center;gap:16px;padding:24px;background:var(--bg,#1e3a5f);color:var(--fg,#fff);text-align:center">
+      <p id="app-startup-message">手帳を準備しています…</p>
+      <button id="app-startup-retry" type="button" hidden style="padding:12px 20px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit">読み込みをやり直す</button>
+    </section>
+    <script>
+      // Independent of the module graph: even a failed entry/dependency has a UI.
+      (() => {
+        const panel=document.getElementById('app-startup'),message=document.getElementById('app-startup-message'),retry=document.getElementById('app-startup-retry'),shell=document.getElementById('app-shell');
+        let ready=false; shell.inert=true;
+        function fail(){
+          if(ready)return;
+          message.textContent='画面を読み込めませんでした。通信を確認して、読み込みをやり直してください。保存済みの記録は消しません。';
+          retry.hidden=false;
+        }
+        const timer=setTimeout(fail,12000);
+        window.__sthStartup={isReady:()=>ready,ready(){ready=true;clearTimeout(timer);panel.remove();shell.inert=false;},fail};
+        window.addEventListener('error',event=>{if(event.target?.tagName==='SCRIPT'||event.error)fail();},true);
+        window.addEventListener('unhandledrejection',fail);
+        retry.addEventListener('click',()=>{
+          // Only this unstarted document may reload. Never replace a ready pane.
+          let protectedDraft=ready||!!document.querySelector('.memo-detail,.ink-detail,.modal-backdrop');
+          for(const frame of document.querySelectorAll('iframe')){
+            try{const child=frame.contentWindow;if(child.__sthStartup?.isReady?.()??!!child.__sthWorkspacePane)protectedDraft=true;}catch{protectedDraft=true;}
+          }
+          if(protectedDraft){message.textContent='編集中の画面を守るため、全体の再読み込みを止めました。開いている画面で保存を確認してください。';return;}
+          location.reload();
+        });
+      })();
+    </script>
+    <script type="module" src="js/app.js?v=20261213-093911"></script>
   </body>
 </html>

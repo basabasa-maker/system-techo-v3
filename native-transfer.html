@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>手帳の引き継ぎ</title>
+<style>
+:root{font:17px/1.7 -apple-system,BlinkMacSystemFont,sans-serif;color-scheme:light dark;background:#f5f3eb;color:#222b35}*{box-sizing:border-box}body{margin:0;padding:calc(env(safe-area-inset-top) + 24px) max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(20px,env(safe-area-inset-left))}main{max-width:720px;margin:auto}h1{font-size:25px;margin:0 0 20px}p{margin:16px 0}button{font:inherit;min-height:48px;padding:10px 18px;border:1px solid #1b6e4c;border-radius:10px;color:#fff;background:#1b6e4c;margin:8px 8px 8px 0}button:disabled{opacity:.5}button.secondary{background:transparent;color:inherit;border-color:#89939a}[hidden]{display:none!important}#status{white-space:pre-line;padding:14px;border:1px solid #abb9b2;border-radius:10px;min-height:56px}.error{color:#a32329}dl{display:grid;grid-template-columns:1fr auto;gap:8px 20px}dt,dd{margin:0}small{font-size:14px}a{color:#176649}@media(prefers-color-scheme:dark){:root{background:#18252e;color:#f0f1f3}.error{color:#ffb3b3}a{color:#8adbbb}}
+</style></head><body><main>
+<h1>手帳の引き継ぎ</h1>
+<p id="intro">引き継ぎの準備をしています…</p>
+<section id="source" hidden><p>ほかの手帳画面で編集中の内容は保存して閉じてください。保存待ちの記録・自由帳・添付・設定を、この端末からファイルへまとめます。</p><button id="export">引き継ぎファイルを保存</button><p><small>ファイルには個人の記録と連携キーが含まれます。自分の「ファイル」アプリへ保存し、iPhoneアプリ版の「データを引き継ぐ」で選んでください。ファイル作成時に、元の手帳の送信を一時停止します。元の記録はそのまま残ります。</small></p><a href="./">手帳へ戻る</a></section>
+<section id="target" hidden><button id="pick">引き継ぎファイルを選ぶ</button><dl id="counts" hidden></dl><button id="import" hidden>内容を確認して取り込む</button><button id="activate" hidden>確認済みのデータで手帳を開く</button><p><small>取り込みと照合が成功した後に、新しい保存領域を使い始めます。元の手帳や、以前の取り込み済みデータは消しません。</small></p></section>
+<p id="status" role="status" aria-live="polite">準備しています…</p><noscript>画面を読み込めませんでした。通信を確認し、アプリの読み込みをやり直してください。</noscript>
+</main>
+<script>window.addEventListener('error',()=>{const s=document.getElementById('status');s.textContent='画面を読み込めませんでした。通信を確認して読み込みをやり直してください。元の記録は変更していません。';s.className='error';},{once:true,capture:true});</script>
+<script type="module" src="js/native-transfer-ui.js"></script></body></html>

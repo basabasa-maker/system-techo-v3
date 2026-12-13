@@ -265,3 +265,18 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 `UPDATE_SW_WORKSPACE_MIGRATION=1 node tests/app-update-service-worker.cjs` は公開済み1.4.0の実Gitコードから1.5.0候補への更新、オフライン起動、不正後続版の拒否と記録保持を確認する。fixture内のbuildだけを試験用に変更し、個人の記録APIは合成応答へ差し替える。
 
 習慣の折りたたみは`tests/habit-toolbar-ui.cjs`で初期1行・日付/表示/期間/編集・保存失敗・keyboard/toggle・root2ペインと狭幅を確認する（`HABIT_ENGINE=webkit`で切替）。既存health/last-meal/habit-textは操作前に`helpers/habit-controls.cjs`で展開し、日別記録の保護を維持する。
+
+## 起動と画面復帰（1.5.1修正）
+
+`node --test tests/viewport.test.mjs`は一時的な高さ0・復帰再計測を確認する。
+`PLAYWRIGHT_PATH=/path/to/playwright node tests/startup-recovery.cjs`は実入口で入口/host/子module配信遮断と再試行、原稿と未送信outboxの保持を確認する。`STARTUP_ENGINE=webkit`と対応する`PLAYWRIGHT_BROWSERS_PATH`でWebKit。`STARTUP_ARTIFACT_DIR`へ隔離合成画面を保存する。Duo右側のOS時計の非表示試験ではない。[確認範囲と制約](../docs/startup-recovery.md)。
+
+`UPDATE_SW_STARTUP_MIGRATION=1 node tests/app-update-service-worker.cjs`は公開タグv1.5.0の全静的資産から1.5.1へ実SW更新し、オフライン起動・不正次版の拒否・記録と添付と未知outboxの保持を確認する。`UPDATE_SW_REPORT`に結果JSONを保存できる。
+
+## iPhoneアプリ版の引き継ぎ（1.6.0試作）
+
+- `node --test tests/native-*.test.mjs`: 転送codec、原本保持/既存先拒否、破損、schema拒否、source holdと送信停止、未保存入力の導線停止。
+- `tests/native-transfer.cjs` (`NATIVE_TRANSFER_ENGINE`はファイル冒頭参照): 実IDB/cache復元と失敗。合成データのみ。
+- `tests/native-transfer-ui.cjs` (`NATIVE_UI_ENGINE=webkit`): 実設定→専用ページ→Blob保存→source hold→fresh native境界模擬で復元/採用。Swift実境界はnative UI XCTestで別確認する。
+- `tests/native-source-hold.cjs`: 起動前停止、既存原稿DOM保持、明示取消と解除失敗。エンジン/出力先はファイル冒頭。
+- `native/ios/tests/UI/NotebookUITests.swift`: 127.0.0.1合成fixtureを明示した場合だけ実UIKit/WKを起動。署名や実機・本番APIを使わない。手順と未確認範囲は[native-ios-rollout.md](../docs/native-ios-rollout.md)。

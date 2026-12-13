@@ -9,6 +9,7 @@ import { getHealthSyncView, cancelHealthSync, resumeHealthAfterSettings, HEALTH_
 import { WORKSPACE_PAGES, readWorkspacePreferences, saveWorkspacePreferences } from '../workspace/preferences.js';
 import { readCoverPreferences, saveCoverPreferences, COVER_SETTINGS_EVENT } from '../cover/preferences.js';
 import { COVER_ASSETS } from '../cover/assets.js';
+import { openNativeTransfer } from '../native-transfer-launch.js';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function currentAppBuild() {
@@ -20,6 +21,7 @@ export function currentAppVersion() {
 }
 
 export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, healthAdapter, onOpenCover, onClosed, updaterOptions = {} } = {}) {
+  const inNativeApp=!!window.webkit?.messageHandlers?.systemTechoTransfer;
   const getHealthView = () => healthAdapter?.getView ? healthAdapter.getView() : getHealthSyncView();
   const cancelHealth = () => healthAdapter?.cancel ? healthAdapter.cancel() : cancelHealthSync();
   const resumeHealthView = () => healthAdapter?.resume ? healthAdapter.resume() : resumeHealthAfterSettings();
@@ -68,10 +70,10 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
         <p id="settings-workspace-status" class="settings-update-status" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section" aria-labelledby="settings-update-title">
-        <h2 id="settings-update-title">アプリの更新</h2>
+        <h2 id="settings-update-title">${inNativeApp?'手帳画面の更新':'アプリの更新'}</h2>
         <dl class="settings-facts"><div><dt>現在のバージョン</dt><dd id="settings-current-build">${escapeHtml(currentAppVersion() || '確認できません')}</dd></div></dl>
-        <p>公開されている最新版を確認し、この画面で適用します。記録・連携設定・写真は保持します。</p>
-        <button type="button" class="btn-primary settings-update-button" id="settings-apply-update">アプリを最新版に更新</button>
+        <p>${inNativeApp?'記録を残して手帳画面を更新します。iPhoneアプリ本体の更新は、配布元の案内に従ってください。':'公開されている最新版を確認し、この画面で適用します。記録・連携設定・写真は保持します。'}</p>
+        <button type="button" class="btn-primary settings-update-button" id="settings-apply-update">${inNativeApp?'手帳画面を最新版に更新':'アプリを最新版に更新'}</button>
         <p id="settings-update-status" class="settings-update-status" role="status" aria-live="polite">未送信の記録や処理中の操作がある場合は、更新を止めてお知らせします。</p>
       </section>
       <section class="settings-section" aria-labelledby="settings-backup-title">
@@ -102,6 +104,12 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
         <p class="settings-small">ヘルスケアの歩数を取り込む前の値を確認します。この確認では、ヘルスケアの値を手帳に保存しません。</p>
         <p class="settings-small">iPhoneに追加したショートカットは、この更新ボタンでは変更されません。修正版は連携設定の手順から追加してください。</p>
       </section>
+      <section class="settings-section" aria-labelledby="settings-transfer-title" ${inNativeApp?'hidden':''}>
+        <h2 id="settings-transfer-title">iPhoneアプリ版への引き継ぎ</h2>
+        <p>この端末にある記録・未送信の内容・添付・設定を、引き継ぎファイルへ保存します。元の手帳は残します。</p>
+        <button type="button" class="btn-primary settings-update-button" id="settings-native-export">引き継ぎファイルを作る</button>
+        <p id="settings-native-transfer-status" class="settings-update-status" role="status"></p>
+      </section>
       <section class="settings-section" aria-labelledby="settings-data-title">
         <h2 id="settings-data-title">プライバシーとデータ</h2>
         <p>記録の保存先、ヘルスケア情報の利用、連携の停止、削除の扱いを確認できます。</p>
@@ -110,7 +118,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
       </section>
       <section class="settings-section" aria-labelledby="settings-about-title">
         <h2 id="settings-about-title">アプリ情報</h2>
-        <p>システム手帳</p>
+        <p>バサバサ手帳</p>
         <dl class="settings-facts"><div><dt>運営者名</dt><dd id="settings-operator" aria-label="空欄"></dd></div><div><dt>問い合わせ先</dt><dd id="settings-contact" aria-label="空欄"></dd></div></dl>
       </section>
     </div>
@@ -240,6 +248,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
     coverSaveButton.disabled = value;
     coverPreviewButton.disabled = value;
     coverFields.forEach(field => { field.disabled = value; });
+    backdrop.querySelector('#settings-native-export').disabled = value;
     backdrop.querySelector('[role="dialog"]').setAttribute('aria-busy', String(value));
   }
   function progress({stage,completed,total}) {
@@ -260,6 +269,13 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
       status.classList.add('settings-error');
       status.textContent = error.message || '更新を確認できませんでした。記録はそのまま残っています。';
     } finally { setBusy(false); }
+  });
+  backdrop.querySelector('#settings-native-export').addEventListener('click',async()=>{
+    if(updating)return;
+    const transferStatus=backdrop.querySelector('#settings-native-transfer-status');
+    setBusy(true);transferStatus.textContent='入力が保存されていることを確認しています…';
+    try{await openNativeTransfer();}
+    catch(error){transferStatus.textContent=error.message;transferStatus.classList.add('settings-error');setBusy(false);}
   });
   backdrop.querySelector('#settings-theme-grid').addEventListener('click', event => {
     const swatch = event.target.closest('[data-theme-id]');

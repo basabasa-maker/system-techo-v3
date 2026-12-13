@@ -12,8 +12,10 @@ import * as outbox from "./outbox.js";
 import { readRecordTransferProtectedKeys } from "./transfers/repository.js";
 import { sendInkDocument } from "./ink/transport.js";
 import { sharedDataSafety } from "./workspace/data-safety.js";
+import { assertSourceCanSend } from "./native-source-hold.js";
 
 async function send(op) {
+  assertSourceCanSend();
   const p = op.payload || {};
   switch (op.type) {
     case "ink_upsert":
@@ -81,10 +83,12 @@ export function queue(op, delayMs = 0, { durableRecovery = false } = {}) {
 // One shared flush across this app's panes, plus an origin-wide Web Lock.
 // Queue persistence remains in the existing IndexedDB store.
 export function flushAll() {
+  try { assertSourceCanSend(); } catch(error) { return Promise.reject(error); }
   return sharedDataSafety.flush(flushOnce);
 }
 
 async function flushOnce() {
+  assertSourceCanSend();
   {
     const items = (await outbox.listAll()).sort((a, b) => a.id - b.id);
     // 同じ対象は、いちばん新しい1件だけ残す。習慣の日だけは、変えた項目を1つにまとめる
@@ -100,10 +104,12 @@ async function flushOnce() {
     let failed = 0;
     for (const [k, list] of groups) {
       const op = coalesceOperations(list);
+      assertSourceCanSend();
       try {
         await send(op);
         for (const it of list) await outbox.remove(it.id);
       } catch (e) {
+        assertSourceCanSend(); // A migration fence must not compact or remove queued records.
         failed++;
         // 送れなかった習慣の変更は、まとめた1件にして残す
         if ((op.type === "habit_day_upsert" || op.type === "meal_day_upsert") && list.length > 1) {
@@ -132,6 +138,7 @@ export async function flushGoalOperations(items, options = {}) {
     if (!isGoalOperation(it.op)) continue;
     const key = keyOf(it.op);
     const previous = failedRows.get(key) || [];
+    assertSourceCanSend();
     try {
       await sendOperation(it.op);
       for (const id of previous) await removeOperation(id);
@@ -139,6 +146,7 @@ export async function flushGoalOperations(items, options = {}) {
       failedRows.delete(key);
       failures.delete(key);
     } catch (error) {
+      assertSourceCanSend();
       failedRows.set(key, [...previous, it.id]);
       failures.add(key);
     }

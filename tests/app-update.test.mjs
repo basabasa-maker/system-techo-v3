@@ -182,3 +182,19 @@ test('stalled fetch or worker APIs have a finite timeout and cannot reload later
     assert.equal(f.reloads.length, 0);
   }
 });
+
+test('a confirmed old worker is queried once while waiting for a different active worker',async()=>{
+ let oldPings=0,newPings=0,reads=0;
+ const old={postMessage(_message,ports){oldPings++;ports[0].postMessage({build:CURRENT});ports[0].close();}};
+ const next={postMessage(_message,ports){newPings++;ports[0].postMessage({build:LATEST});ports[0].close();}};
+ const registration={active:old,update:async()=>{}};
+ const f=await fixture({timeoutMs:1000,worker:{getRegistration:async()=>{reads++;if(reads>=5)registration.active=next;return registration;}}});
+ await f.updater.apply();assert.equal(oldPings,1);assert.equal(newPings,1);assert.equal(f.reloads.length,1);
+});
+
+test('an unresponsive worker can be queried again without treating the timeout as a confirmed build',async()=>{
+ let pings=0;
+ const active={postMessage(_message,ports){pings++;if(pings>1)ports[0].postMessage({build:LATEST});ports[0].close();}};
+ const f=await fixture({timeoutMs:1300,worker:{getRegistration:async()=>({active,update:async()=>{}})}});
+ await f.updater.apply();assert.equal(pings,2);assert.equal(f.reloads.length,1);
+});

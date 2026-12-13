@@ -23,7 +23,7 @@ class AppReleaseTests(unittest.TestCase):
             'app-release.json': '{"version":"1.0.0"}\n',
             'index.html': f'<!doctype html>\n<head>\n  <meta name="app-build" content="{BUILD}" />\n</head>\n',
             'sw.js': f'const BUILD_VERSION = "{BUILD}";\n',
-            'manifest.json': '{}', 'privacy.html': 'privacy', 'support.html': 'support',
+            'manifest.json': '{}', 'privacy.html': 'privacy', 'support.html': 'support', 'native-transfer.html': 'transfer entry',
             'js/app.js': '// app', 'css/style.css': 'body{}', 'icons/test.png': 'image',
             'vendor/editor.js': '// vendor',
             'shortcuts/health-bridge/system-techo-health.shortcut': 'signed fixture',
@@ -59,6 +59,7 @@ class AppReleaseTests(unittest.TestCase):
         self.assertEqual(descriptor['build'], BUILD)
         hashes = {asset['path']: asset['sha256'] for asset in descriptor['assets']}
         self.assertIn('app-release.json', hashes)
+        self.assertIn('native-transfer.html', hashes)
         self.assertEqual(len(hashes), len(descriptor['assets']))
         self.assertNotIn('version.json', hashes)
         for name, digest in hashes.items():

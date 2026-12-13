@@ -84,7 +84,7 @@ def main():
         page = page[:position] + tag + '\n' + indent + page[position:]
     page_bytes = page.encode('utf-8')
 
-    paths = [root / name for name in ['app-release.json', 'index.html', 'sw.js', 'manifest.json', 'privacy.html', 'support.html']]
+    paths = [root / name for name in ['app-release.json', 'index.html', 'sw.js', 'manifest.json', 'privacy.html', 'support.html', 'native-transfer.html']]
     paths += list((root / 'js').rglob('*.js')) + list((root / 'css').glob('*.css'))
     paths += [path for path in (root / 'icons').rglob('*') if path.is_file()]
     paths += list((root / 'vendor').rglob('*.js'))
