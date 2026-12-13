@@ -77,3 +77,12 @@
 GAS・Shortcut・DBスキーマの変更と再デプロイはなし。単体314、root22×Chrome/WebKit、表紙9×両engine、折りたたみ5×両engine、文章27×両engine、前日食事15、Health34、配信fixture9、実SW1.4→1.5更新4とoffline表紙を確認。実機Duo/Pencil/スクリブル認識は未確認。公開検証の初回2回は試験の広すぎるselectorと非同期DOM再描画の寸法取得を修正し、本体コードを変えずに最終成功した。初回ログも保持。
 
 公開検証済みの最終記録commitをv1.5.0で固定する。同じ版のタグを付け直さない。証拠Documents/Codex/2026-11-24/task-6/app-1.5.0/release/。
+
+
+## Web版1.6.0の公開結果（2026-12-13）
+
+本人の「USB接続はしないのでリリースしてくれ」に基づき静的Web版を公開。実装commit `df3c0f979654afae47101ebe13f65a7d86ca1d24`、Pages run49060977671はsuccess。公開descriptorと124静的ファイルを全件SHA照合し、正本・HTML・設定の1.6.0/build20261213-093911を確認した。公開URLの名称「バサバサ手帳」、黒白表紙と保存、同一原稿の保持、習慣操作欄、文字と筆跡・紙種、狭幅変更と再起動後の保持を合成APIで確認。本番の個人記録を読んだり更新したりしていない。最終の公開前確認は生成9件、v1.5.0実コードからのSW更新5件、124資産hash、サブエージェントのread-only reviewが成功した。
+
+iPhoneアプリ試作ソースも同じリポジトリで1.6.0として管理するが、署名・実機導入・TestFlight/App Storeの無線配布は未実施。Web更新だけでDuoのOS時計領域は使えるようにならない。通常Duoシミュレーターの開閉・縦横と、未確認の実機27.3/OS分割/Pencil/Health、未解決の仮想Resize modeを区別する。GAS/Shortcut/既存DBの変更や記録の移行・消去はない。
+
+証拠はDocuments/Codex/2026-11-24/task-6/app-1.6.0/release/。検証用headless browserは全て終了し、既存の画像ZIP/generated_imagesは公開commitへ含めず保持。本人のブラウザタブには触れていない。Macは本人がロックしていないと明言。接続再選択とCUA reset後はDevice Hub操作にnot approvedと返り、画面操作不可の原因をMacのロックと断定しない。USB接続・解除の再依頼はせず、今回の静的公開には画面操作を使っていない。

@@ -92,3 +92,12 @@ newcameraのGUIケースと、情報リンクtarget=_blank後の実原稿保持�
 終了後に1回だけ公式のhome indicatorからのdragを追加確認した。自作sim/既存の合成fixtureだけを通常起動し、Open横951×669の正常baselineを記録。dragでApp Switcherへ入ったが分割drop領域は出ず、続きの操作はCUA接続拒否で未実行。分割成功とはしない。コード/ハーネス追加もしていない。os-split-attempt.json等に保存した。
 
 自作simは再度shutdown、再開したfixtureサーバーも停止。Device Hubだけは再起動後の終了確認がCUAからのMacロック応答で阻まれ、停止済みデバイスのウインドウが残る可能性がある。本人の状態を推測して繰返し解除を要求せず、次の接続時に確認する。Xcodeは終了確認済み。
+
+
+## Web版1.6.0の公開結果（2026-12-13）
+
+本人の「USB接続はしないのでリリースしてくれ」に基づき静的Web版を公開。実装commit `df3c0f979654afae47101ebe13f65a7d86ca1d24`、Pages run49060977671はsuccess。公開descriptorと124静的ファイルを全件SHA照合し、正本・HTML・設定の1.6.0/build20261213-093911を確認した。公開URLの名称「バサバサ手帳」、黒白表紙と保存、同一原稿の保持、習慣操作欄、文字と筆跡・紙種、狭幅変更と再起動後の保持を合成APIで確認。本番の個人記録を読んだり更新したりしていない。最終の公開前確認は生成9件、v1.5.0実コードからのSW更新5件、124資産hash、サブエージェントのread-only reviewが成功した。
+
+iPhoneアプリ試作ソースも同じリポジトリで1.6.0として管理するが、署名・実機導入・TestFlight/App Storeの無線配布は未実施。Web更新だけでDuoのOS時計領域は使えるようにならない。通常Duoシミュレーターの開閉・縦横と、未確認の実機27.3/OS分割/Pencil/Health、未解決の仮想Resize modeを区別する。GAS/Shortcut/既存DBの変更や記録の移行・消去はない。
+
+証拠はDocuments/Codex/2026-11-24/task-6/app-1.6.0/release/。検証用headless browserは全て終了し、既存の画像ZIP/generated_imagesは公開commitへ含めず保持。本人のブラウザタブには触れていない。Macは本人がロックしていないと明言。接続再選択とCUA reset後はDevice Hub操作にnot approvedと返り、画面操作不可の原因をMacのロックと断定しない。USB接続・解除の再依頼はせず、今回の静的公開には画面操作を使っていない。
