@@ -86,3 +86,12 @@ GAS・Shortcut・DBスキーマの変更と再デプロイはなし。単体314�
 iPhoneアプリ試作ソースも同じリポジトリで1.6.0として管理するが、署名・実機導入・TestFlight/App Storeの無線配布は未実施。Web更新だけでDuoのOS時計領域は使えるようにならない。通常Duoシミュレーターの開閉・縦横と、未確認の実機27.3/OS分割/Pencil/Health、未解決の仮想Resize modeを区別する。GAS/Shortcut/既存DBの変更や記録の移行・消去はない。
 
 証拠はDocuments/Codex/2026-11-24/task-6/app-1.6.0/release/。検証用headless browserは全て終了し、既存の画像ZIP/generated_imagesは公開commitへ含めず保持。本人のブラウザタブには触れていない。Macは本人がロックしていないと明言。接続再選択とCUA reset後はDevice Hub操作にnot approvedと返り、画面操作不可の原因をMacのロックと断定しない。USB接続・解除の再依頼はせず、今回の静的公開には画面操作を使っていない。
+
+
+## 1.6.1公開（2026-12-14）
+
+本人の「公開して」に基づき、Duoのタブ全幅・長押し後の別タブ無反応・reorder処理蓄積・復帰文字サイズ対策を静的公開。実装commit `e13b548fcc8511c060c37fb4a950d2f0617fabef`、Pages run49175065629 success。version1.6.1、内部build20261214-004145、公開124静的SHA・通常URLのindex/descriptorを全件一致確認。GAS/Shortcut/既存記録形式・保存先の変更なし。導入済みnative本体は1.6.0(3)のままで、手帳画面だけを設定から1.6.1へ更新する。無料署名更新やTestFlight/App Store配布は行っていない。
+
+検証はroot WebKit/Chrome各27ケース、保存失敗保護5、実SW更新5、版生成9、viewport単体2、owned Duo closed466×678のiOS27.2実UIタブ選択とHome/activate2/2/21秒後の文字・原稿保持。本人実機の今回の画面更新適用や修正前の拡大症状そのものの再現とは区別する。公開確認後の記録commitへv1.6.1を固定し、既存の公開タグは動かさない。
+
+公開画面の隔離Chrome検証も成功：設定1.6.1、native相当466px＋右安全域84pxでタブ列x0/幅466px、食事/習慣の実タップ6回で選択と表示が一致。記録APIは12件すべて合成応答へ差し替え、POST0・本番記録読取0・page error0。専用browser/contextは終了。詳細は非公開成果物app-1.6.1/release/smoke/。

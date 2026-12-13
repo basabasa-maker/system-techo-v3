@@ -93,3 +93,10 @@ Pages run48995131134が実装commit62b1d2cを配布して成功。公開version.
 iOSの文字自動補正率をhtml/bodyで100%へ指定。既存のviewport/手動zoom設定や保存データは変更しない。Desktop WebKitはこのiOS専用propertyを解釈しないので、headlessのfont計測だけでiOSの解消を断定しない。Duo専用iOS27.2 simulatorの実WK/closed466×678で、習慣→食事→習慣→食事→メモの実tap選択一致と、Home→activate(2秒/2秒/21秒)後のheading17px/tab14px/editor16px/実glyph高20px/visualScale1・同一WK/document/pane・合成メモ保持を確認した。修正前の本人の文字拡大そのものは再現できていないため、確認済みなのは対策後の復帰安定性。本人の実機へはまだ適用していない。
 
 最終チェックはworkspace各27(WebKit/Chrome、26件成功＋listener専用最終再試験1件)、遅いGET後も選択を保持するタップ試験、習慣toolbarの保存失敗保護5件、更新worker5件、版生成9件、viewport単体2件、124静的SHA一致。nativeの新しい文字検証caseは専用font-probe fixtureと明示flagで動かし、通常fixtureでは対象外とする。合成通信のみで本番記録POSTなし。公開承認前の候補1.6.1、native本体の再インストール不要。
+
+
+## 1.6.1の公開結果（2026-12-14）
+
+上記候補は本人の公開指示により公開済み。Pages run49175065629、実装commit e13b548fcc8511c060c37fb4a950d2f0617fabef。公開version1.6.1/build20261214-004145と124静的資産を照合した。native本体1.6.0(3)や記録の保存領域は入れ替えず、設定の「手帳画面を最新版に更新」で適用する。未公開という上の記述は開発時点の履歴。実機の適用後確認・キーボードfocus由来のzoomは今回未確認。
+
+公開画面の隔離Chrome検証も成功：設定1.6.1、native相当466px＋右安全域84pxでタブ列x0/幅466px、食事/習慣の実タップ6回で選択と表示が一致。記録APIは12件すべて合成応答へ差し替え、POST0・本番記録読取0・page error0。専用browser/contextは終了。詳細は非公開成果物app-1.6.1/release/smoke/。
