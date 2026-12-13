@@ -25,6 +25,65 @@ final class FullAppNotebookUITests: XCTestCase {
         if ProcessInfo.processInfo.environment["BASABASA_TEST_KEEP_RUNNING"] != "1" { application?.terminate() }
     }
 
+    func testFontScaleAndTabSelectionSurviveBackgroundActivation() throws {
+        guard ProcessInfo.processInfo.environment["BASABASA_TEST_FONT_PROBE"] == "1" else {
+            throw XCTSkip("The coordinator must explicitly enable the private font-probe fixture.")
+        }
+        let skip = application.buttons["native-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 8)); skip.tap()
+        let confirmation = application.alerts["引き継がずに始めますか？"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3)); confirmation.buttons["引き継がずに始める"].tap()
+        for (label, tab) in [("習慣", "habit"), ("食事", "meal"), ("習慣", "habit"), ("食事", "meal"), ("メモ", "memo")] {
+            let button = application.webViews.buttons[label].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10)); button.tap()
+            let probe = try fontProbe(expectedTab: tab)
+            XCTAssertEqual(probe["active"] as? String, tab)
+            XCTAssertEqual(probe["shown"] as? String, tab)
+        }
+        let memo = application.webViews.staticTexts["Duo検証用メモ"].firstMatch
+        XCTAssertTrue(memo.waitForExistence(timeout: 15)); memo.tap()
+        let editor = application.webViews.textViews["メモ本文"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        let web = application.webViews.matching(NSPredicate(format: "identifier BEGINSWITH %@", "native-webview-")).firstMatch
+        let webID = web.identifier, baseline = try fontProbe(expectedTab: "memo")
+        XCTAssertEqual(baseline["rootAdjust"] as? String, "100%")
+        XCTAssertEqual(baseline["paneAdjust"] as? String, "100%")
+        XCTAssertNotNil(baseline["editorFont"] as? String)
+        XCTAssertNotNil(baseline["editorRangeHeight"] as? Double)
+        for seconds in [2, 2, 21] {
+            XCUIDevice.shared.press(.home)
+            sleep(UInt32(seconds))
+            application.activate()
+            let after = try fontProbe(expectedTab: "memo")
+            XCTAssertEqual(web.identifier, webID, "App resume must keep the same WKWebView")
+            for key in ["documentToken", "paneToken", "rootFont", "paneTabFont", "editorFont", "rootAdjust", "paneAdjust"] {
+                XCTAssertEqual(after[key] as? String, baseline[key] as? String, "Resume changed " + key)
+            }
+            XCTAssertEqual(try XCTUnwrap(after["editorRangeHeight"] as? Double), try XCTUnwrap(baseline["editorRangeHeight"] as? Double), accuracy: 0.5)
+            XCTAssertEqual(try XCTUnwrap(after["visualScale"] as? Double), try XCTUnwrap(baseline["visualScale"] as? Double), accuracy: 0.01)
+            XCTAssertTrue((editor.value as? String)?.contains("合成の原稿") == true)
+            attach("font-scale-after-background-" + String(seconds))
+        }
+    }
+
+    private func fontProbe(expectedTab: String) throws -> [String: Any] {
+        let field = application.webViews.textFields["App font probe"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let ready = NSPredicate { element, _ in
+            guard let field = element as? XCUIElement,
+                  let bytes = (field.value as? String)?.data(using: .utf8),
+                  let json = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else { return false }
+            return json["ready"] as? Bool == true && json["active"] as? String == expectedTab && json["shown"] as? String == expectedTab
+        }
+        expectation(for: ready, evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        let bytes = try XCTUnwrap((field.value as? String)?.data(using: .utf8))
+        let probe = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let evidence = XCTAttachment(data: bytes, uniformTypeIdentifier: "public.json")
+        evidence.name = "native-font-resume-probe"; evidence.lifetime = .keepAlways; add(evidence)
+        return probe
+    }
+
     func testInformationPopupKeepsActiveMemoDraft() throws {
         let skip = application.buttons["native-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 8)); skip.tap()
@@ -269,9 +328,9 @@ final class FullAppNotebookUITests: XCTestCase {
         for bar in topbars {
             let left = try XCTUnwrap(bar["left"]), right = try XCTUnwrap(bar["right"])
             let frameLeft = try XCTUnwrap(bar["frameLeft"]), frameRight = try XCTUnwrap(bar["frameRight"])
-            let insetLeft = try XCTUnwrap(bar["safeLeft"]), insetRight = try XCTUnwrap(bar["safeRight"])
-            XCTAssertGreaterThanOrEqual(left, frameLeft + insetLeft - 2, file: file, line: line)
-            XCTAssertLessThanOrEqual(right, frameRight - insetRight + 2, file: file, line: line)
+            // Tabs sit below the host header and use the entire pane width.
+            XCTAssertEqual(left, frameLeft, accuracy: 2, file: file, line: line)
+            XCTAssertEqual(right, frameRight, accuracy: 2, file: file, line: line)
         }
         let panes = try XCTUnwrap(probe["panes"] as? [[String: Double]])
         XCTAssertEqual(panes.count, split ? 2 : 1, file: file, line: line)

@@ -13,7 +13,7 @@ let browser,base,passed=0,failed=0;const outcomes=[];
 async function until(fn,label,timeout=10000){const end=Date.now()+timeout;while(Date.now()<end){if(await fn())return;await delay(35);}assert.fail(label);}
 async function frame(page,id){await page.locator('#workspace-'+id).waitFor({state:'attached'});const handle=await page.locator('#workspace-'+id).elementHandle();const child=await handle.contentFrame();assert(child,'child frame '+id);await child.waitForFunction(()=>!!window.__sthWorkspacePane,undefined,{timeout:10000});return child;}
 const editor=child=>child.locator('#d-text .cm-content[contenteditable="true"]');
-async function scenario(name,fn,{width=951,height=650,prefs,active='task',unknownQueue=true,storageSeed={},inkDocuments=[],nativeShell=false}={}){if(process.env.WORKSPACE_TEST&&!process.env.WORKSPACE_TEST.split('|').some(filter=>name.includes(filter)))return;const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Asia/Tokyo'});let page;try{if(nativeShell)await context.addInitScript(()=>{window.webkit??={};window.webkit.messageHandlers??={};window.webkit.messageHandlers.systemTechoTransfer={postMessage:async()=>({})};});page=await context.newPage();page.setDefaultTimeout(6000);const errors=[],gets=[],posts=[],memos=new Map(noteRows.map(x=>[x.id,clone(x)])),tasks=new Map([[task.id,clone(task)]]),inkRecords=new Map(inkDocuments.map(doc=>[doc.id,clone(doc)]));page.on('pageerror',e=>errors.push(e.message));
+async function scenario(name,fn,{width=951,height=650,prefs,active='task',unknownQueue=true,storageSeed={},inkDocuments=[],nativeShell=false,listenerProbe=false}={}){if(process.env.WORKSPACE_TEST&&!process.env.WORKSPACE_TEST.split('|').some(filter=>name.includes(filter)))return;const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Asia/Tokyo'});let page;try{if(listenerProbe)await context.addInitScript(()=>{const counts={keydown:0,mousemove:0,mouseup:0},tracked=[],original=window.addEventListener,remove=window.removeEventListener,capture=options=>typeof options==='boolean'?options:!!options?.capture;const forget=record=>{if(record.active){record.active=false;counts[record.type]--;}};window.reorderListenerCounts=counts;window.addEventListener=function(type,handler,options){if(type in counts&&options?.signal&&!options.signal.aborted&&!tracked.some(r=>r.active&&r.type===type&&r.handler===handler&&r.capture===capture(options))){const record={type,handler,capture:capture(options),active:true};tracked.push(record);counts[type]++;options?.signal?.addEventListener('abort',()=>forget(record),{once:true});}return original.call(this,type,handler,options);};window.removeEventListener=function(type,handler,options){const record=tracked.find(r=>r.active&&r.type===type&&r.handler===handler&&r.capture===capture(options));if(record)forget(record);return remove.call(this,type,handler,options);};});if(nativeShell)await context.addInitScript(()=>{window.webkit??={};window.webkit.messageHandlers??={};window.webkit.messageHandlers.systemTechoTransfer={postMessage:async()=>({})};});page=await context.newPage();page.setDefaultTimeout(6000);const errors=[],gets=[],posts=[],memos=new Map(noteRows.map(x=>[x.id,clone(x)])),tasks=new Map([[task.id,clone(task)]]),inkRecords=new Map(inkDocuments.map(doc=>[doc.id,clone(doc)]));page.on('pageerror',e=>errors.push(e.message));
 await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin===base)return route.continue();if(url.hostname!=='script.google.com')return route.abort();const body=req.method()==='POST'?JSON.parse(req.postData()):Object.fromEntries(url.searchParams);let data={entries:[],tasks:[],documents:[],items:[],values:{},days:{},events:[]};if(req.method()==='POST'){posts.push(clone(body));if(body.type==='memo_upsert'){memos.set(body.entry.id,clone(body.entry));data=body.entry;}else if(body.type==='task_upsert'){tasks.set(body.task.id,clone(body.task));data=body.task;}else if(body.type==='ink_upsert'){inkRecords.set(body.document.id,clone(body.document));data={document:body.document};}else assert.fail('Unexpected write '+body.type);}else{gets.push(clone(body));if(body.type==='memo_all')data={entries:[...memos.values()].map(clone)};else if(body.type==='tasks')data={tasks:[...tasks.values()].map(clone)};else if(body.type==='ink_documents')data={documents:[...inkRecords.values()].map(({content,...meta})=>clone(meta))};else if(body.type==='ink_document')data={document:clone(inkRecords.get(body.id))};else if(body.type==='calendar_week')data={week_start:body.date,events:[{id:'event-1',calendar_id:'synthetic',calendar_label:'合成予定',all_day:false,start:body.date+' 09:00',end:body.date+' 10:00',summary:'保持する予定'}],calendar_status:[{calendar_id:'synthetic',label:'合成予定',ok:true}]};else if(body.type==='memo_attach_get')data={mime:'image/png',data:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ioAAAAASUVORK5CYII='};else if(body.type==='backup_status')data={enabled:false};}
 await route.fulfill({json:{ok:true,data},headers:{'Access-Control-Allow-Origin':'*'}});});
 await page.goto(base+'/__seed');await page.evaluate(async({prefs,active,noteRows,task,unknownOp,unknownQueue,storageSeed})=>{localStorage.setItem('sth_v3_cache_schema','4');localStorage.setItem('sth_v3_cover',JSON.stringify({enabled:false,color:'black'}));localStorage.setItem('sth_v3_active_tab',active);localStorage.setItem('sth_v3_memo_all',JSON.stringify(noteRows));localStorage.setItem('sth_v3_tasks_cache',JSON.stringify([task]));localStorage.setItem('workspace-raw-record',' {"zero":0,"keep":false} ');for(const [key,value]of Object.entries(storageSeed))localStorage.setItem(key,value);if(prefs)localStorage.setItem('sth_v3_workspace',JSON.stringify(prefs));const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('sth_v3',1);r.onupgradeneeded=()=>r.result.createObjectStore('outbox',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});await new Promise((resolve,reject)=>{const tx=db.transaction('outbox','readwrite');if(unknownQueue)tx.objectStore('outbox').put(unknownOp);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();},{prefs,active,noteRows,task,unknownOp,unknownQueue,storageSeed});
@@ -118,13 +118,71 @@ await scenario('native camera clearance belongs to top controls while the existi
   const stage=await page.locator('#workspace-stage').boundingBox(),paper=await editor(left).boundingBox(),nav=await left.locator('#tab-bar').boundingBox();
   assert.equal(stage.x,0);assert.equal(stage.width,width);assert.equal(Math.round(paper.width),width);assert.equal(await editor(left).getAttribute('data-native-camera-probe'),'same-editor');
   const safeLeft=side==='left'?84:0,safeRight=side==='right'?84:0;
-  assert.equal(nav.x,safeLeft);assert.equal(Math.round(nav.width),width-safeLeft-safeRight);
+  assert.equal(nav.x,0,'tabs extend below the camera to the left edge');assert.equal(Math.round(nav.width),width,'tabs use the full pane width below the header');
   for(const button of await page.locator('#app-header .header-btns button:visible').all()){
    const b=await button.boundingBox();assert(b.x>=safeLeft);assert(b.x+b.width<=width-safeRight+1);
   }
  }
  assert.match(await editor(left).innerText(),/元の本文/);assert.equal(posts.length,0);
 },{width:466,height:678,prefs:{enabled:false,left:'memo',right:'memo'},active:'memo',nativeShell:true});
+await scenario('native tabs fill the closed single screen and split panes while remaining navigable',async({page,posts})=>{
+ const left=await frame(page,'left');await left.locator('.habit-tab').waitFor();
+ for(const [width,height,leftInset,rightInset,split]of[[466,678,0,84,false],[466,678,84,0,false],[669,951,0,0,true],[951,669,0,84,true],[466,678,0,84,false]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(({leftInset,rightInset})=>{document.documentElement.style.setProperty('--app-safe-left',leftInset+'px');document.documentElement.style.setProperty('--app-safe-right',rightInset+'px');dispatchEvent(new Event('resize'));},{leftInset,rightInset});await delay(180);
+  assert.equal(await page.locator('html').getAttribute('data-workspace-layout'),split?'split':'single');
+  const visibleIds=await page.locator('#workspace-stage iframe:visible').evaluateAll(frames=>frames.map(el=>el.dataset.workspacePane));
+  assert.equal(visibleIds.length,split?2:1);
+  for(const id of visibleIds){
+   const child=await frame(page,id),paneElement=page.locator('#workspace-'+id),pane=await paneElement.boundingBox(),nav=await child.locator('#tab-bar').boundingBox(),inner=await paneElement.evaluate(el=>({left:el.clientLeft,width:el.clientWidth}));
+   assert.equal(nav.x,pane.x+inner.left,'tab background reaches pane content left edge');assert.equal(Math.round(nav.width),inner.width,'tab background reaches pane content right edge');
+   const tabs=child.locator('#tab-bar');await tabs.evaluate(el=>el.scrollLeft=el.scrollWidth);
+   const memo=child.locator('[data-tab="memo"]');await memo.click();await child.locator('.memo-tab').waitFor();
+   const memoBox=await memo.boundingBox();assert(memoBox.x>=pane.x&&memoBox.x+memoBox.width<=pane.x+pane.width+1,'scrolled tab is reachable across the full width');
+  }
+  if(!split&&rightInset){const visible=await frame(page,visibleIds[0]);await visible.locator('[data-tab="habit"]').click();await visible.locator('.habit-tab').waitFor();await visible.locator('#tab-bar').evaluate(el=>el.scrollLeft=0);await page.screenshot({path:path.join(out,engine+'-native-closed-full-tabs.png')});}
+ }
+ assert.equal(posts.length,0,'layout and navigation never write records');
+},{width:466,height:678,prefs:{enabled:true,left:'habit',right:'memo'},active:'habit',nativeShell:true});
+await scenario('native tab taps stay immediate after another list drag and repeated taps keep the same view',async({page,context,posts})=>{
+ const child=await frame(page,'left');await child.locator('.habit-tab').waitFor();
+ await context.route('**/*',async route=>{if(new URL(route.request().url()).hostname==='script.google.com'&&route.request().method()==='GET')await delay(350);return route.fallback();});
+ await child.evaluate(async()=>{
+  const {enableLongPressReorder}=await import('/js/reorder.js');
+  const list=document.createElement('ul');list.id='independent-reorder-probe';list.innerHTML='<li data-id="probe">合成リスト</li>';document.body.append(list);
+  window.disposeIndependentReorder=enableLongPressReorder(list,{itemSelector:'li',onReorder:()=>{}});
+  list.firstElementChild.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0,clientX:10,clientY:10}));
+ });await delay(470);
+ await child.evaluate(()=>{window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));document.querySelector('[data-tab="meal"]').click();});
+ assert.equal(await child.locator('.tab-btn.active').getAttribute('data-tab'),'meal','unrelated reorder must not swallow meal selection');assert.equal(await child.locator('.meal-tab').count(),1);
+ await child.evaluate(()=>{window.disposeIndependentReorder();document.getElementById('independent-reorder-probe').remove();document.querySelector('[data-tab-view="meal"]').dataset.tapProbe='same-view';});
+ await child.locator('[data-tab="meal"]').tap();assert.equal(await child.locator('[data-tab-view="meal"]').getAttribute('data-tap-probe'),'same-view','repeated tap does not rebuild the current page');
+ for(const id of ['habit','meal','habit','meal','memo','meal']){
+  await child.locator('[data-tab="'+id+'"]').tap();
+  assert.equal(await child.locator('.tab-btn.active').getAttribute('data-tab'),id);assert.equal(await child.locator('#tab-content > [data-tab-view="'+id+'"]').count(),1);assert.equal(await child.locator('#tab-content > div').count(),1);
+ }
+ await delay(500);assert.equal(await child.locator('.tab-btn.active').getAttribute('data-tab'),'meal');assert.equal(await child.locator('.meal-tab').count(),1);assert.equal(posts.length,0);
+},{width:466,height:678,prefs:{enabled:false,left:'habit',right:'memo'},active:'habit',nativeShell:true});
+await scenario('repeated habit and memo paints release old reorder listeners before leaving the tab',async({page,posts})=>{
+ const child=await frame(page,'left');await child.locator('.habit-tab').waitFor();await delay(160);
+ const counts=()=>child.evaluate(()=>({...window.reorderListenerCounts}));let baseline=await counts();
+ await child.evaluate(()=>{for(let i=0;i<10;i++)window.__sthWorkspacePane.refreshLocal();});assert.deepEqual(await counts(),baseline,'habit repaint must not accumulate listeners');
+ await child.locator('[data-tab="memo"]').click();await child.locator('.memo-row').first().waitFor();await delay(160);baseline=await counts();
+ await child.evaluate(()=>{for(let i=0;i<10;i++)window.__sthWorkspacePane.refreshLocal();});assert.deepEqual(await counts(),baseline,'memo group repaint must not accumulate listeners');
+ await child.locator('[data-tab="meal"]').click();assert.deepEqual(await counts(),{keydown:1,mousemove:1,mouseup:1},'only the tab bar reorder controller stays mounted');assert.equal(posts.length,0);
+},{width:466,height:678,prefs:{enabled:false,left:'habit',right:'memo'},active:'habit',listenerProbe:true,nativeShell:true});
+await scenario('native resume and fold keep text scale stable and the same current view',async({page,posts})=>{
+ const child=await frame(page,'left');await child.locator('.habit-tab').waitFor();
+ const measure=()=>child.locator('[data-tab="habit"]').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const css=getComputedStyle(el);return{font:css.fontSize,height:range.getBoundingClientRect().height,adjust:css.getPropertyValue('-webkit-text-size-adjust')||css.getPropertyValue('text-size-adjust'),supportsAdjust:CSS.supports('-webkit-text-size-adjust','100%')||CSS.supports('text-size-adjust','100%')};});
+ const baseline=await measure();if(baseline.supportsAdjust)assert.equal(baseline.adjust,'100%','mobile automatic text inflation is held at the designed scale');
+ await child.locator('.habit-tab').evaluate(el=>el.dataset.resumeProbe='same-habit');
+ for(const [width,height]of[[669,951],[951,669],[466,678]]){
+  await page.setViewportSize({width,height});await delay(160);
+  for(const view of [page,child])await view.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));dispatchEvent(new Event('pageshow'));dispatchEvent(new Event('focus'));});
+  await delay(160);const next=await measure();assert.equal(next.font,baseline.font);assert.equal(next.height,baseline.height);if(next.supportsAdjust)assert.equal(next.adjust,'100%');assert.equal(await child.locator('.habit-tab').getAttribute('data-resume-probe'),'same-habit');
+ }
+ assert.equal(posts.length,0);
+},{width:466,height:678,prefs:{enabled:false,left:'habit',right:'memo'},active:'habit',nativeShell:true});
 await scenario('notebook paper selection preserves legacy words strokes and unknown fields',async({page,posts})=>{
  const left=await frame(page,'left');await left.locator('[data-ink-id="ink-legacy-workspace"]').click();await left.locator('.ink-canvas').waitFor();
  const read=()=>left.evaluate(async()=> (await import('/js/ink/repository.js')).createInkRepository({kind:'sketch'}).get('ink-legacy-workspace'));

@@ -105,7 +105,7 @@ function initTransferNotice() {
     if(busy)return;
     if(document.querySelector('.memo-detail,.ink-detail,.modal-backdrop')){toast('編集中の画面を閉じてから、移動を再開してください。','warn');return;}
     busy=true;button.disabled=true;text.textContent='移動先の保存を確認しています…';
-    try{const result=await recordTransfers.resume();if(result){toast('移動を完了しました','success');switchTab(appState.activeTab);}}
+    try{const result=await recordTransfers.resume();if(result){toast('移動を完了しました','success');switchTab(appState.activeTab,{force:true});}}
     catch(error){text.textContent=error.message;toast('移動を再開できませんでした：'+error.message,'warn');}
     finally{busy=false;button.disabled=false;try{notice.hidden=!recordTransfers.pending();}catch{} }
   });
@@ -114,8 +114,14 @@ function initTransferNotice() {
   window.addEventListener('storage',paint);paint();
 }
 
-function switchTab(tab) {
+function switchTab(tab, {force = false} = {}) {
   if (!TABS.includes(tab)) return;
+  const host = document.getElementById("tab-content");
+  // A repeated tap must not dispose the current editor or start another fetch.
+  if (!force && tab === appState.activeTab && host.firstElementChild?.dataset.tabView === tab) {
+    revealActiveTab();
+    return;
+  }
   if (TAB_DEFINITIONS[appState.activeTab]?.dispose?.() === false) return;
   appState.activeTab = tab;
   localStorage.setItem(activeKey, tab);
@@ -125,7 +131,6 @@ function switchTab(tab) {
   });
   revealActiveTab();
   // タブごとに表示先を分離。前のタブの遅い応答が現在の画面を壊さない。
-  const host = document.getElementById("tab-content");
   const content = document.createElement("div");
   content.dataset.tabView = tab;
   host.replaceChildren(content);
@@ -166,7 +171,7 @@ document.addEventListener("visibilitychange", () => {
   const a = document.activeElement;
   const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   if (typing || document.querySelector(".modal-backdrop, .ink-detail, .memo-detail")) return;
-  switchTab(appState.activeTab);
+  switchTab(appState.activeTab,{force:true});
 });
 
 window.addEventListener("pageshow", () => {

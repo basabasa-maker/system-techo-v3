@@ -141,7 +141,7 @@ export function enableLongPressReorder(listEl, opts) {
       (n) => n.dataset.id || n.dataset.tab,
     );
     cleanup();
-    lastDragEnd = Date.now();
+    recordDragEnd(listEl);
     onReorder(ids);
   }
 
@@ -193,7 +193,7 @@ export function enableLongPressReorder(listEl, opts) {
   listen(listEl,"touchend", finish);
   function cancel() {
     if (dragging && originalOrder) for (const node of originalOrder) listEl.appendChild(node);
-    if (dragging) lastDragEnd = Date.now();
+    if (dragging) recordDragEnd(listEl);
     cleanup();
   }
   listen(listEl, "touchcancel", cancel);
@@ -232,6 +232,12 @@ export function enableLongPressReorder(listEl, opts) {
 
 // 並べ替えを終えた直後（0.4秒以内）に起きる「タップ」を無視するための判定
 let lastDragEnd = 0;
-export function justDragged() {
-  return Date.now() - lastDragEnd < 400;
+const listDragEnds = new WeakMap();
+function recordDragEnd(list) {
+  lastDragEnd = Date.now();
+  listDragEnds.set(list, lastDragEnd);
+}
+export function justDragged(list) {
+  const ended = list ? listDragEnds.get(list) : lastDragEnd;
+  return ended != null && Date.now() - ended < 400;
 }

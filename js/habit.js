@@ -43,6 +43,11 @@ let healthSaving = false;
 let healthPaintPending = false;
 export const HEALTH_SYNC_EVENT = "system-techo:health-sync";
 let textInputs = [];
+let reorderDisposer = null;
+function disposeReorder() {
+  reorderDisposer?.();
+  reorderDisposer = null;
+}
 function flushTextInputs() {
   // Commit the original date/id before any DOM or navigation change.
   return textInputs.every(controller => controller.flush());
@@ -53,6 +58,7 @@ export function hasUnsavedHabitText() {
 export function disposeHabitTab() {
   if(getWorkspacePaneId() && document.querySelector('.habit-item-editor')){toast('項目の編集を保存するか閉じてから移動してください。','warn');return false;}
   if (!flushTextInputs()) return false;
+  disposeReorder();
   textInputs = [];
   return true;
 }
@@ -280,6 +286,7 @@ async function paintStats() {
 
 function paint() {
   if (!rootEl?.isConnected || !flushTextInputs()) return;
+  disposeReorder();
   captureToolbarOpen();
   textInputs = [];
   if (state.sub !== "input") {
@@ -435,7 +442,7 @@ function bind() {
     }
   });
 
-  enableLongPressReorder(listEl, {
+  reorderDisposer = enableLongPressReorder(listEl, {
     itemSelector: ".habit-item",
     onReorder: onReorderItems,
     ignoreSelector: ".habit-value-input, .habit-clear",

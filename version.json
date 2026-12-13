@@ -1,10 +1,10 @@
 {
-  "version": "1.6.0",
-  "build": "20261213-093911",
+  "version": "1.6.1",
+  "build": "20261214-004145",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "10266a693066ef77f3e1f1b4c4c04eaea286f97b7a555267c9fcbcb7c138819e"
+      "sha256": "58423195e8acafde67fe3bf83cdd32393e66568078112f2aedfa3062ac92d26b"
     },
     {
       "path": "css/cover.css",
@@ -64,7 +64,7 @@
     },
     {
       "path": "css/style.css",
-      "sha256": "90bbaa8caadbc44f1ddcb0f867a681406289282d77650dfecf678066403571e0"
+      "sha256": "6f0d2b659d76f833781d17f9f068d02aabd8016cd355cc40803c7a42c947d3eb"
     },
     {
       "path": "css/task-workspace.css",
@@ -76,7 +76,7 @@
     },
     {
       "path": "css/workspace.css",
-      "sha256": "b494cc1d1ec09ff8dacf0a7bc7d692a7c6a5c5e42e23d355a56e4c7356d9f083"
+      "sha256": "054c1256210f272986508a83ab2ba3ffc48c85fc1000f324ae6c1e3d7e936a6b"
     },
     {
       "path": "icons/covers/basabasa-cover-black-v2.png",
@@ -112,11 +112,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "880181167ad9bb35b05ed1e76f808e023c959b117af68c13ec40e30e2219f228"
+      "sha256": "0b7b454ebfcd2cd98a638764275203856985930f61958f9bce1894b974bdb4f4"
     },
     {
       "path": "js/app-runtime.js",
-      "sha256": "d9630abc6c182464ff4b22814e0d82ea44b7f57e63b7553cc9fa7ee0841e1242"
+      "sha256": "579a2e09a42199bdcf121d0103a8977390d4a40f1e0cecc3f83170fd525fbd7a"
     },
     {
       "path": "js/app-version.js",
@@ -196,7 +196,7 @@
     },
     {
       "path": "js/habit.js",
-      "sha256": "10c25f311d4ebe21e9e32027c6ce2cc24959cbf1549438562c56e9bb6a602c74"
+      "sha256": "2b8de3efbf7cdaf7759726f8c77aa419ca50555bb2b65b570b88fa5d09621721"
     },
     {
       "path": "js/health/bridge.js",
@@ -308,7 +308,7 @@
     },
     {
       "path": "js/memo.js",
-      "sha256": "722ed9dff7af08d2d9153adb557f508aff07727ffe4fb746b5c816fda45fc8a5"
+      "sha256": "ff72d1568d81a4e98254d173e3f07f9c57364000e2d35ec81737289e9d34a2e8"
     },
     {
       "path": "js/native-source-hold.js",
@@ -348,7 +348,7 @@
     },
     {
       "path": "js/reorder.js",
-      "sha256": "da41fdfb1633a20efde1ec9239b5e7a4a918f61451a06c92caa27dcb414aeb1e"
+      "sha256": "f721ebb719a2d4143054ab2d27786c4ed92b1a08b850f8f7745be4a395d05469"
     },
     {
       "path": "js/settings/safety.js",
@@ -400,7 +400,7 @@
     },
     {
       "path": "js/tab-navigation.js",
-      "sha256": "415ce27b309b768bb0ed28e3b236c385d352ac88ac53d64882de7e89e2a5b7bc"
+      "sha256": "02ee8b4afd0b71fb695d0f194d7b7f04336e2f8f9f21a1bfa402b57eee0428ff"
     },
     {
       "path": "js/tabs.js",
@@ -456,7 +456,7 @@
     },
     {
       "path": "js/workspace/host.js",
-      "sha256": "405d2085046ad8f09ac8d305f26653ddedaeb7320d1e878aecec8848997cdc3b"
+      "sha256": "41c7145edd470f7326714b07a3f14355d8586fba485fc9a6d46e326523ee0aa8"
     },
     {
       "path": "js/workspace/preferences.js",
@@ -492,7 +492,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "977a896d7f567b6d6e99892ec4015455f582a58053d38dd02049a6f9699f03e9"
+      "sha256": "deb7258b7b5def37e66cff1b58fe1b720f5ce9e93bbe8aed70c7af4723e619d6"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

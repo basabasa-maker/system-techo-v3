@@ -22,7 +22,7 @@ export function initTabNavigation(onSelect) {
   for (const id of sanitizeTabOrder(migrateTabOrder(stored), [...byId.keys()])) bar.appendChild(byId.get(id));
   buttons.forEach((button) => {
     button.addEventListener("click", () => {
-      if (!button.disabled && !justDragged()) onSelect(button.dataset.tab);
+      if (!button.disabled && !justDragged(bar)) onSelect(button.dataset.tab);
     });
     // キーボードでも順序を変えられる。通常の矢印はスクロールへ残す。
     button.addEventListener("keydown", (event) => {

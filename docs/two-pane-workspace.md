@@ -75,3 +75,21 @@ root試験に6ケースを追加。320×260から1800×900、縦横/狭幅/2画�
 ## 公開確認（2026-12-13）
 
 Pages run48995131134が実装commit62b1d2cを配布して成功。公開version.jsonと115静的資産を全件SHA照合し、公開URLの黒/白表紙、設定1.5.0、初期左右表示、表紙往復の原稿保持、習慣折りたたみ、混在紙面、狭幅・再起動の保存保持を確認した。全て隔離ブラウザと架空APIで、本番記録の取得・変更は行っていない。実機Duo・Pencilは未確認。証拠app-1.5.0/release/。
+
+
+## 1.6.1修正候補：native外側画面のタブ列（2026-12-13、未公開）
+
+本人の実機報告により、nativeのタブ列にもカメラ安全域84pxを引いたため、本文は全幅でもネイビーのタブ背景だけ右端まで届かないことが判明。カメラ回避はhostタイトル行とsplit時のpaneタイトル行に残し、その下のタブ列は各paneの内容幅いっぱいへ変更した。Web画面だけの修正で導入済みnative本体1.6.0(3)の再導入は不要。公開後は設定の「手帳画面を最新版に更新」で1.6.1を適用する。まだ公開・実機適用していない。
+
+既存のnative回帰試験がタブ列の縮小を正しい期待値にしていたため、それも訂正。外側466pxの左右camera inset、展開669/951pxのsplit、折りたたみ後のactive pane維持、横スクロール後のメモ選択を同じroot入口で確認した。split右paneは1pxのdividerを除く内容幅で判定。WebKit/Chrome各24ケース（既存23＋新規1）の最終チェック成功、更新worker5ケース・版生成9ケース・124静的資産SHA一致。既存記録/未知outbox/添付を合成データで保持。本修正は本人端末を再操作せず、実機での修正反映確認は公開後に残る。
+
+
+### 同じ1.6.1候補へ追加した操作・文字サイズの修正
+
+リストの長押しが終わった直後に独立した食事タブを押すと、globalのjustDragged判定が400msそれを無視し習慣が残る経路を合成APIで再現。タブ列は自身のWeakMap記録だけを参照するよう変更し、他のリストの長押しでタブ切替を妨げない。選択中のタブの連打はDOM/取得を作り直さず、移動完了・20秒以上の復帰で必要な明示的再描画はforce指定で維持。すでにactiveのペインへpointer/focus/wheelが来た場合のhost再配置も省略する。
+
+習慣の10回再描画でkeydown/mousemove/mouseupの各window listenerが3から13へ増えることも再現。習慣とメモのgroupごとにreorder disposerを保持し、保存成功後の再描画・退出時に破棄する。入力が保存できないときの退出拒否は残す。メモの遅いlist callbackは切り離したrootへ描画しない。回帰試験はAbortSignal付きcontrollerだけを計測し、Playwright/CodeMirror等の他listenerを混ぜない。
+
+iOSの文字自動補正率をhtml/bodyで100%へ指定。既存のviewport/手動zoom設定や保存データは変更しない。Desktop WebKitはこのiOS専用propertyを解釈しないので、headlessのfont計測だけでiOSの解消を断定しない。Duo専用iOS27.2 simulatorの実WK/closed466×678で、習慣→食事→習慣→食事→メモの実tap選択一致と、Home→activate(2秒/2秒/21秒)後のheading17px/tab14px/editor16px/実glyph高20px/visualScale1・同一WK/document/pane・合成メモ保持を確認した。修正前の本人の文字拡大そのものは再現できていないため、確認済みなのは対策後の復帰安定性。本人の実機へはまだ適用していない。
+
+最終チェックはworkspace各27(WebKit/Chrome、26件成功＋listener専用最終再試験1件)、遅いGET後も選択を保持するタップ試験、習慣toolbarの保存失敗保護5件、更新worker5件、版生成9件、viewport単体2件、124静的SHA一致。nativeの新しい文字検証caseは専用font-probe fixtureと明示flagで動かし、通常fixtureでは対象外とする。合成通信のみで本番記録POSTなし。公開承認前の候補1.6.1、native本体の再インストール不要。

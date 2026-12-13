@@ -150,6 +150,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
+  /* Keep the designed text scale when iOS resumes or changes display width. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 button,

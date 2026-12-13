@@ -5,7 +5,8 @@
 :root[data-native-shell="true"][data-workspace-host="true"] #app-header { padding-left:calc(var(--app-safe-left) + 16px);padding-right:calc(var(--app-safe-right) + 16px); }
 :root[data-native-shell="true"][data-workspace-host="true"] #workspace-visible { padding-left:calc(var(--app-safe-left) + 12px);padding-right:calc(var(--app-safe-right) + 12px); }
 :root[data-native-shell="true"][data-workspace-pane] #app-header { padding-left:calc(var(--workspace-camera-left,0px) + 10px);padding-right:calc(var(--workspace-camera-right,0px) + 10px); }
-:root[data-native-shell="true"][data-workspace-pane] #tab-bar { width:calc(100% - var(--workspace-camera-left,0px) - var(--workspace-camera-right,0px));margin-left:var(--workspace-camera-left,0px);margin-right:var(--workspace-camera-right,0px); }
+/* Tabs are below the camera-safe host header, so they fill the whole pane. */
+:root[data-native-shell="true"][data-workspace-pane] #tab-bar { width:100%;margin-inline:0; }
 :root[data-workspace-host="true"] .header-btns { gap:10px; }
 #btn-workspace-toggle { font-size:12px; }
 #workspace-stage { flex:1 1 0; min-height:0; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); overflow:hidden; }

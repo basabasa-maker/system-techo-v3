@@ -39,6 +39,11 @@ const state = {
 let rootEl = null;
 let swipeCtx = null; // 現在スワイプ中の行情報
 let detailSession = null;
+let listReorderDisposers = [];
+function disposeListReorder() {
+  for (const dispose of listReorderDisposers) dispose();
+  listReorderDisposers = [];
+}
 const RULED_KEY = "sth_v3_memo_ruled";
 const memoRepository = createMemoRepository({
   storage: { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) },
@@ -78,6 +83,7 @@ async function syncQuietly() {
 function paintRoot() {
   if (!rootEl?.isConnected) return;
   if (disposeDetail() === false) return;
+  disposeListReorder();
   if (state.view === "detail") {
     const entry=currentEntry();
     if (entry && !acquireWorkspaceEdit('memo:'+entry.id)) {
@@ -146,8 +152,10 @@ function sortIcon() { return `<svg viewBox="0 0 24 24" width="22" height="22" fi
 // ---------- List body ----------
 
 function paintBody() {
+  if (!rootEl?.isConnected) return;
   const bodyEl = rootEl.querySelector("#memo-body");
   if (!bodyEl) return;
+  disposeListReorder();
   const all = store.loadMemoAll();
   const needle = state.searchQuery.trim().toLowerCase();
   const filtered = all.filter((e) => {
@@ -209,10 +217,10 @@ function paintBody() {
 
   // 長押しで上下に移動。ピン留めの枠・各日付の枠の中だけで入れ替える
   bodyEl.querySelectorAll(".memo-group").forEach((g) => {
-    enableLongPressReorder(g, {
+    listReorderDisposers.push(enableLongPressReorder(g, {
       itemSelector: ".memo-row-wrap",
       onReorder: onReorderMemos,
-    });
+    }));
   });
 }
 
@@ -480,6 +488,7 @@ function disposeDetail() {
 export function disposeMemoTab() {
   if (globalThis.document.querySelector('.memo-move-modal')) { toast('移動先の画面を閉じてから切り替えてください。','warn'); return false; }
   if (disposeDetail() === false) return false;
+  disposeListReorder();
   rootEl = null;
   return true;
 }

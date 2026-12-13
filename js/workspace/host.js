@@ -55,7 +55,7 @@ export function initWorkspaceHost(){
  const paneFocus=new Map();
  let cover;
  const api=side=>frames.get(side)?.contentWindow?.__sthWorkspacePane;
- function activate(side){if(!frames.has(side))return;active=side;paint();}
+ function activate(side){if(!frames.has(side)||active===side)return;active=side;paint();}
  function routeChanged(side,tab){if(side===active)localStorage.setItem('sth_v3_active_tab',tab);}
  function relayInk(sender,detail){for(const [side,frame]of frames)if(side!==sender&&api(side))frame.contentWindow.dispatchEvent(new frame.contentWindow.CustomEvent('workspace-ink-change',{detail}));}
  function paneReady(side){api(side)?.setLayout(split?'split':'single');paint();updateNativePaneInsets();document.dispatchEvent(new Event(HEALTH_SYNC_EVENT));}
