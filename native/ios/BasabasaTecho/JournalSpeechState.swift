@@ -22,3 +22,17 @@ struct JournalSpeechState {
         return result
     }
 }
+
+/// Pure notification policy, shared by the live observer and synthetic checks.
+enum JournalSpeechAudioEvent {
+    case background
+    case routeChange(categoryOnly: Bool)
+    case interruption(began: Bool)
+    static func stopReason(for event: Self) -> String? {
+        switch event {
+        case .background: return "background"
+        case .routeChange(categoryOnly: true), .interruption(began: false): return nil
+        case .routeChange(categoryOnly: false), .interruption(began: true): return "audio_interrupted"
+        }
+    }
+}

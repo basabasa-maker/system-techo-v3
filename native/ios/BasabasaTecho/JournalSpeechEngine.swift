@@ -24,12 +24,39 @@ import AVFoundation
 
     init() {
         for name in [UIApplication.didEnterBackgroundNotification, AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.stop(reason: name == UIApplication.didEnterBackgroundNotification ? "background" : "audio_interrupted") }
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
+                // queue: .main permits synchronous classification and generation
+                // capture. A deferred notification must not stop a newer session.
+                MainActor.assumeIsolated {
+                    guard let self, let event = Self.audioEvent(notification),
+                          let reason = JournalSpeechAudioEvent.stopReason(for: event), !self.state.canBegin else { return }
+                    let session = self.generation
+                    Task { @MainActor [weak self] in
+                        guard let self, self.generation == session else { return }
+                        self.stop(reason: reason)
+                    }
+                }
             })
         }
     }
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+    private static func audioEvent(_ notification: Notification) -> JournalSpeechAudioEvent? {
+        switch notification.name {
+        case UIApplication.didEnterBackgroundNotification: return .background
+        case AVAudioSession.routeChangeNotification:
+            guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return nil }
+            // setCategory(.record) itself emits categoryChange. It is not a lost
+            // input route and must not immediately cancel a newly started mic.
+            return .routeChange(categoryOnly: reason == .categoryChange)
+        case AVAudioSession.interruptionNotification:
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return nil }
+            return .interruption(began: type == .began)
+        default: return nil
+        }
+    }
+
     static func capabilities() async -> [String: Any] {
         let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "ja-JP"))
         let supported = SpeechTranscriber.isAvailable && locale != nil
@@ -91,6 +118,9 @@ import AVFoundation
                     self.fail("recognition_failed")
                 }
             }
+            // Apple documents start as returning immediately; WWDC25 starts
+            // its microphone afterward too. Do not turn this into an untracked
+            // session-lifetime task based on an assumed input-draining await.
             try await analyzer.start(inputSequence: stream)
             guard generation == session, !stopping else { return }
             let audioSession = AVAudioSession.sharedInstance()

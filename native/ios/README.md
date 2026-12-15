@@ -182,3 +182,11 @@ swiftc native/ios/BasabasaTecho/StartupReadiness.swift native/ios/tests/StartupR
 ```
 
 12秒超過後のready回復、commit前の解除拒否、旧navigationのepoch拒否、背景復帰の再確認対象、ready後のタイマー無効化を確認する。実機の起動時間・遅いネット上でのWK UI操作は別途未検証。
+
+### マイク開始時の通知停止の修正候補
+
+Appleの[`SpeechAnalyzer.start(inputSequence:)`](https://developer.apple.com/documentation/speech/speechanalyzer/start(inputsequence:).md)は入力解析を開始して即座に戻る。WWDC25の実装もanalyzer設定・start後にaudioStreamを開始するため、入力終了待ちのデッドロックを今回の原因とは扱わず、開始順序は維持した。
+
+修正対象は音声通知の理由判定。従来は全routeChangeと全interruption通知でstopしていたため、自身の`setCategory(.record)`に伴うcategoryChangeも停止扱いになった。categoryChangeとinterruption endedを無視し、他の実route変更・interruption began・backgroundでの停止は維持する。通知受信時のgenerationを保持し、遅れて実行された停止処理が新しいsessionを止めることも防ぐ。音声の外部送信・ファイル保存・モデルの自動取得は追加していない。
+
+根拠: Appleの[categoryChange定義](https://developer.apple.com/documentation/avfaudio/avaudiosession/routechangereason/categorychange.md)、[route通知の理由判別](https://developer.apple.com/documentation/avfaudio/responding-to-audio-route-changes.md)。従来の無条件停止を再現した合成Swift試験でRED、理由判別後GREEN。合成PCM変換、Simulator向けDebug build（1.7.0/build5）も成功。本人の実機に入っている旧版の内容、実通知の発生、今回の症状との因果、実マイクの改善は未確認。実機install・権限変更・公開は未実施。
