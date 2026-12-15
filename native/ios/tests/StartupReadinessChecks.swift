@@ -1,0 +1,32 @@
+import Foundation
+@main enum StartupReadinessChecks {
+ static func main() {
+  var state = StartupReadiness()
+  let old = state.begin(now: 0)
+  precondition(!state.markReady(old), "first content/unfinished document never unlocks")
+  precondition(!state.shouldPoll(old))
+  state.commit(old)
+  precondition(state.shouldPoll(old))
+  precondition(!state.isSlow(old, now: 11.9))
+  precondition(state.isSlow(old, now: 12))
+  precondition(state.shouldPoll(old), "12 second waiting notice must not stop polling")
+  precondition(state.shouldPoll(old), "late 30 second readiness remains observable")
+  precondition(state.markReady(old), "late readiness recovers")
+  precondition(!state.shouldPoll(old))
+  precondition(!state.isSlow(old, now: 50), "late timeout must not hide ready document")
+  let current = state.begin(now: 60)
+  state.commit(old)
+  precondition(!state.shouldPoll(current), "old commit must not arm new document")
+  precondition(!state.markReady(old), "stale JS completion must not unlock new document")
+  precondition(!state.isSlow(old, now: 100), "old timeout ignored")
+  state.commit(current)
+  precondition(state.shouldPoll(current), "background return can resume same committed document")
+  precondition(state.markReady(current))
+  precondition(!state.markReady(old))
+  precondition(state.isReady, "stale failure/result cannot undo ready state")
+  precondition(StartupReadiness.pollDelay(elapsed: 0) == 0.1)
+  precondition(StartupReadiness.pollDelay(elapsed: 9) == 0.5)
+  precondition(StartupReadiness.pollDelay(elapsed: 30) == 1)
+  print("PASS startup readiness: late readiness, soft timeout, no commit unlock, stale commit/result/timeout, resume without reload, bounded polling")
+ }
+}

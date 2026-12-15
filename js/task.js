@@ -9,7 +9,7 @@ import * as store from "./store.js";
 import * as sync from "./sync.js";
 import * as gas from "./gas-client.js";
 import * as outbox from "./outbox.js";
-import { toast, showSpinner, hideSpinner } from "./toast.js";
+import { toast, showSpinner, hideSpinner, confirmAction } from "./toast.js";
 import { nowJst, todayYmd, dueLabel } from "./date-util.js";
 import { enableLongPressReorder, justDragged } from "./reorder.js";
 import { LS_KEY_TASK_SORT } from "./config.js";
@@ -49,6 +49,7 @@ const state = {
 };
 
 let rootEl = null;
+let renderedTaskSnapshot = null;
 let renderGeneration = 0, pullSequence = 0;
 let reorderDisposers = [];
 function disposeTaskReorder() { for (const dispose of reorderDisposers) dispose(); reorderDisposers = []; }
@@ -64,12 +65,12 @@ function taskChangeBlocked(ids) {
 }
 
 export function disposeTaskTab() {
-  if (document.querySelector(".task-editor-modal")) { toast("編集中のタスクを保存するか、キャンセルしてから移動してください。", "warn"); return false; }
+  if (document.querySelector(".task-editor-modal,.task-completion-modal")) { toast("編集中のタスクを保存するか、キャンセルしてから移動してください。", "warn"); return false; }
   disposeTaskReorder(); renderGeneration++; rootEl = null; return true;
 }
 
 export function refreshTaskFromCache() {
-  if (rootEl?.isConnected && !document.querySelector('.task-editor-modal')) renderList();
+  if (rootEl?.isConnected && !document.querySelector('.task-editor-modal,.task-completion-modal') && JSON.stringify(store.loadTasks()) !== renderedTaskSnapshot) renderList();
 }
 export function renderTaskTab(container) {
   renderGeneration++;
@@ -137,7 +138,9 @@ function renderList() {
   if (!rootEl?.isConnected) return;
   const listEl = rootEl.querySelector("#task-list");
   if (!listEl) return;
-  const tasks = store.loadTasks().filter((t) => !t.deleted);
+  const allTasks = store.loadTasks();
+  renderedTaskSnapshot = JSON.stringify(allTasks);
+  const tasks = allTasks.filter((t) => !t.deleted);
 
   const filtered = tasks.filter((t) => {
     if (state.filterPriority !== "all" && t.priority !== state.filterPriority) {
@@ -372,6 +375,11 @@ function bindTaskSwipe(wrap, row) {
     },
     { passive: true },
   );
+  row.addEventListener("touchcancel", () => {
+    active = false; dx = 0; locked = null;
+    row.style.transition = ""; row.style.transform = "";
+    wrap.classList.remove("swiping", "swiped-left");
+  });
   row.addEventListener("touchend", () => {
     if (!active) return;
     active = false;
@@ -690,22 +698,27 @@ async function deleteTask(id) {
   }
 }
 
+const completionPending = new Set();
 async function toggleDone(id) {
-  if (taskChangeBlocked(id)) return;
-  const list = store.loadTasks();
-  const t = list.find((x) => x.id === id);
-  if (!t) return;
-  const willComplete = t.status !== "done";
-  const msg = willComplete
-    ? `「${t.title}」を完了にしますか？`
-    : `「${t.title}」を未完了に戻しますか？`;
-  if (!confirm(msg)) return;
-  const next = {
-    ...t,
-    status: willComplete ? "done" : "todo",
-    updated_at: nowJst(),
-  };
-  await saveTask(next);
+  if (completionPending.has(id) || taskChangeBlocked(id)) return;
+  const initial = store.loadTasks().find(task => task.id === id && !task.deleted);
+  if (!initial) return;
+  const willComplete = initial.status !== "done";
+  completionPending.add(id);
+  try {
+    const approved = await confirmAction(willComplete ? `「${initial.title}」を完了にしますか？` : `「${initial.title}」を未完了に戻しますか？`, {
+      title: willComplete ? 'タスクを完了' : 'タスクを未完了に戻す',
+      confirmLabel: willComplete ? '完了にする' : '未完了に戻す', className: 'task-completion-modal',
+    });
+    if (!approved || taskChangeBlocked(id)) return;
+    // The confirmation is asynchronous: preserve edits received while it was open.
+    const latest = store.loadTasks().find(task => task.id === id && !task.deleted);
+    if (!latest) return;
+    if (latest.status !== initial.status) { toast('別の画面で状態が変更されました。現在の状態を確認してください。', 'info'); return; }
+    await saveTask({...latest,status:willComplete?'done':'todo',updated_at:nowJst()});
+  } catch(error) {
+    toast('完了状態の保存を確認できませんでした：'+error.message+'。表示と送信待ちを確認してください。', 'warn');
+  } finally { completionPending.delete(id); }
 }
 
 // ---------- Pull（更新ボタンから呼ばれる） ----------
@@ -729,7 +742,7 @@ export async function pullAndRender(sinceYmd, quiet = false) {
       if (sync.revision("task:" + task.id) !== (revisions.get(task.id) || 0)) pending.add("task:" + task.id);
     }
     store.mergeTasks(tasks, pending);
-    renderList();
+    if (!document.querySelector(".task-completion-modal")) renderList();
     if (!quiet) { const note = await sync.pendingNote(); if (current()) toast("最新化しました" + note, "success"); }
   } catch (e) {
     if (!current()) return;

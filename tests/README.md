@@ -284,3 +284,7 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 ## ジャーナリング（1.7.0未公開候補）
 
 `tests/journal.test.mjs` は原稿・版・10分・暗号化復旧、`tests/journal-transfer-boundary.test.mjs` は既存の平文引継ぎからの隔離を確認する。`tests/journal.cjs` はroot入口の実UI10ケース（合成Speech bridge、外部API全遮断）を用意。`JOURNAL_TEST` / `JOURNAL_ARTIFACT_DIR` で絞込み/画面保存先を選べる。ブラウザ実行制限により新UI試験は未実行。実機音声入力・モデル取得・10分連続認識の確認とは区別する。[仕様・検証限界](../docs/journaling.md)。
+
+## タスク完了と起動準備（1.7.0候補）
+
+`node --test tests/task-completion.test.cjs tests/app-confirm.test.mjs` は、標準confirmが使えない合成環境の完了/取消・確認中の更新・二重実行・送信失敗・touchcancelを検査。nativeの純粋状態は`StartupReadinessChecks.swift`。実機/UIの未確認と適用境界は[修正記録](../docs/task-completion-startup.md)を参照。

@@ -1,6 +1,6 @@
 {
   "version": "1.7.0",
-  "build": "20261215-091232",
+  "build": "20261215-145735",
   "assets": [
     {
       "path": "app-release.json",
@@ -116,7 +116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "ea0de914fdefdc4239e42c77a6ee47906870efafea370bba2b75c843354ea15f"
+      "sha256": "8d04608bc04aec3ac89661d4891376c55e59258507cdd0de89e216a4b9cfcc19"
     },
     {
       "path": "js/app-runtime.js",
@@ -428,7 +428,7 @@
     },
     {
       "path": "js/task.js",
-      "sha256": "345cccd996499e11f4b4599e115c1e4e0f46fd7465899a55477c5e68edfb2054"
+      "sha256": "9d10ea0d84b3832e1b7f040c3d3a730d0723d892488441585c792e7d53785e2e"
     },
     {
       "path": "js/theme.js",
@@ -436,7 +436,7 @@
     },
     {
       "path": "js/toast.js",
-      "sha256": "ecae6edbd0a9fe2fb97da05be94af71b04440288e38ac3c2dad2c16952f82b5f"
+      "sha256": "9f02bfae0a52634dd88eb26a400d2cbf45f275bdea5a34593bcaebafb3c5ce5a"
     },
     {
       "path": "js/transfers/local-apply.js",
@@ -508,7 +508,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "aebd2214fdba14f53e67f68503ecc7efadcc1bcda0fbbe1abe81cc8cf1e221ef"
+      "sha256": "4f19ca85871a3fd1c858628334a67d41851bd26102f0a6ff6f21dac10c1bf4f4"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

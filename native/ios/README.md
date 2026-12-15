@@ -25,7 +25,7 @@ DuoのApple対応表: <https://developer.apple.com/iphone-duo/prepare/>。UIView
 
 検証失敗でactive storeを切り替えない。『新しい引き継ぎ領域でやり直す』は別UUIDを作り、古い未採用領域も元PWAも消さない。『引き継がずに始める』は本人確認後に必ず別の空UUIDを採用するため、失敗途中の領域を誤採用しない。
 
-起動・module読込みに失敗した場合はネイティブの待機/再試行表示を残す。初期ロードのHTTPエラーも捕捉する。本体はrootの`__sthWorkspace`と`__sthStartup.isReady()===true`、少なくとも1つの初期化済みpaneの同readyを必須にする。API objectの生成だけでは入力を許可せず、旧APIのみの未知の状態は待機する。既に表示した原稿を復帰時に自動リロードしない。
+起動・module読込みに失敗した場合はネイティブの待機/再試行表示を残す。初期ロードのHTTPエラーも捕捉する。commit後からreadyを確認するため、画像等によるdidFinish待ちを必要としない。12秒は待機案内の目安であり監視の打切りではない。確認間隔を最大1秒へ広げながら遅いreadyも受け付け、背景からの復帰時も同じdocumentを再確認する。古いview/navigationの完了通知・JS結果・待機timerは現在の画面へ適用しない。再試行ボタンは無効化したWebViewの外側のnative UIに置き、ready後には再読み込みを許可しない。本体はrootの`__sthWorkspace`と`__sthStartup.isReady()===true`、少なくとも1つの初期化済みpaneの同readyを必須にする。API objectの生成だけでは入力を許可せず、旧APIのみの未知の状態は待機する。既に表示した原稿を復帰時に自動リロードしない。
 
 ## Native bridge
 
@@ -172,3 +172,13 @@ node native/ios/tests/journal-speech-bridge.cjs
 ```
 
 Apple一次資料: [SpeechAnalyzer（WWDC25）](https://developer.apple.com/videos/play/wwdc2025/277/)。実装のAPI型はXcode27.2/iOS27.2 SDKのSpeech.swiftinterfaceでも照合した。
+
+
+起動待ちの合成状態試験（実WebKitや通信は使用しない）:
+
+```sh
+swiftc native/ios/BasabasaTecho/StartupReadiness.swift native/ios/tests/StartupReadinessChecks.swift -o /tmp/startup-readiness-checks
+/tmp/startup-readiness-checks
+```
+
+12秒超過後のready回復、commit前の解除拒否、旧navigationのepoch拒否、背景復帰の再確認対象、ready後のタイマー無効化を確認する。実機の起動時間・遅いネット上でのWK UI操作は別途未検証。

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01A53304CC10BA8E4DB20F69 /* NotebookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BCB3688EC4E24546A04F820 /* NotebookViewController.swift */; };
 		0D3DA5DE1013FB94398A3DF6 /* StoreHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDDB00BF48858AA59CE3F396 /* StoreHistory.swift */; };
+		15F87822D97CD32D60BDA4FF /* StartupReadiness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 039A69DF326FB63027FDC98F /* StartupReadiness.swift */; };
 		18BD7C85840821376EFD1FCF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E394C4DAE0A36C5BF7B18777 /* PrivacyInfo.xcprivacy */; };
 		2C097105DCBAD5F19FA1A60D /* DownloadCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F13553B453289CA7CDA88919 /* DownloadCoordinator.swift */; };
 		3D61369F8F97ADA05408F46F /* JournalSpeechState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63436373E5DCB4CF26B6A0CB /* JournalSpeechState.swift */; };
@@ -36,6 +37,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		039A69DF326FB63027FDC98F /* StartupReadiness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupReadiness.swift; sourceTree = "<group>"; };
 		091FA987D1397F4D4DE491DD /* DownloadPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadPolicy.swift; sourceTree = "<group>"; };
 		2055E727CA32E8BE218C759D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		28CEE1FD64F21AFF0B37D4A9 /* FullAppNotebookUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullAppNotebookUITests.swift; sourceTree = "<group>"; };
@@ -97,6 +99,7 @@
 				63436373E5DCB4CF26B6A0CB /* JournalSpeechState.swift */,
 				6BCB3688EC4E24546A04F820 /* NotebookViewController.swift */,
 				E394C4DAE0A36C5BF7B18777 /* PrivacyInfo.xcprivacy */,
+				039A69DF326FB63027FDC98F /* StartupReadiness.swift */,
 				DDDB00BF48858AA59CE3F396 /* StoreHistory.swift */,
 				B07F50F239E657C6E78CAE98 /* TransferReceipt.swift */,
 				6400188082B406A5079F7D17 /* URLPolicy.swift */,
@@ -227,6 +230,7 @@
 				F181EABD2B1CC39E87F64B1E /* JournalSpeechEngine.swift in Sources */,
 				3D61369F8F97ADA05408F46F /* JournalSpeechState.swift in Sources */,
 				01A53304CC10BA8E4DB20F69 /* NotebookViewController.swift in Sources */,
+				15F87822D97CD32D60BDA4FF /* StartupReadiness.swift in Sources */,
 				0D3DA5DE1013FB94398A3DF6 /* StoreHistory.swift in Sources */,
 				B347067B79600DC3C57FE214 /* TransferReceipt.swift in Sources */,
 				7D977BE622A96E0535A8AC6F /* URLPolicy.swift in Sources */,
@@ -347,7 +351,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -416,7 +420,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;

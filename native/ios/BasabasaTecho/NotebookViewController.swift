@@ -16,7 +16,12 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
     private let statusText = UILabel()
     private let retryButton = UIButton(type: .system)
     private var screenHidden = true
-    private var initialNavigationComplete = false
+    private var startup = StartupReadiness()
+    private var initialNavigationComplete: Bool { startup.isReady }
+    private var currentNavigation: WKNavigation?
+    private let supersededNavigations = NSHashTable<WKNavigation>.weakObjects()
+    private var readinessPollTask: DispatchWorkItem?
+    private var readinessEvaluationID: UUID?
     private var readinessTask: DispatchWorkItem?
     private var fixtureNetworkReady = false
     private var queuedFixtureURL: URL?
@@ -133,7 +138,9 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
     #endif
     private func replaceStagingStore() {
         guard staging else { return }
-        readinessTask?.cancel(); selectedFileHash = nil; queuedFixtureURL = nil; fixtureNetworkReady = false
+        readinessTask?.cancel(); readinessPollTask?.cancel(); readinessEvaluationID = nil
+        _ = startup.begin(now: ProcessInfo.processInfo.systemUptime); currentNavigation = nil
+        selectedFileHash = nil; queuedFixtureURL = nil; fixtureNetworkReady = false
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "systemTechoTransfer", contentWorld: .page)
         journalSpeech.detach()
         webView.stopLoading(); webView.removeFromSuperview(); storeID = UUID(); makeWebView()
@@ -183,8 +190,9 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         let rules = """
         [{"trigger":{"url-filter":"^https?://","unless-domain":["127.0.0.1"]},"action":{"type":"block"}}]
         """
+        let expectedView = webView
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "BasabasaFixtureExternalBoundary", encodedContentRuleList: rules) { [weak self] list, _ in
-            guard let self else { return }
+            guard let self, expectedView === self.webView else { return }
             guard let list else { self.failedNavigation(); return }
             self.webView.configuration.userContentController.add(list)
             self.fixtureNetworkReady = true
@@ -281,41 +289,79 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         defaults.set(storeID.uuidString, forKey: activeStoreKey)
         staging = false; selectedFileHash = nil; updateMenu()
     }
-    private func load(_ url: URL) {
-        if location.isFixture && !fixtureNetworkReady { queuedFixtureURL = url; return }
-        readinessTask?.cancel()
+    private func beginReadiness() {
+        readinessTask?.cancel(); readinessPollTask?.cancel(); readinessEvaluationID = nil
+        let token = startup.begin(now: ProcessInfo.processInfo.systemUptime)
         webView.isUserInteractionEnabled = false
-        initialNavigationComplete = false; statusText.text = "手帳を準備しています…"; retryButton.isHidden = true; statusPanel.isHidden = false
+        statusText.text = "手帳を準備しています…"; retryButton.isHidden = true; statusPanel.isHidden = false
+        view.bringSubviewToFront(statusPanel); view.bringSubviewToFront(controls)
         updateControlsVisibility()
-        webView.load(URLRequest(url: url))
-        let task = DispatchWorkItem { [weak self] in self?.failedNavigation() }
+        let expectedView = webView
+        let task = DispatchWorkItem { [weak self, weak expectedView] in
+            guard let self, expectedView === self.webView,
+                  self.startup.isSlow(token, now: ProcessInfo.processInfo.systemUptime) else { return }
+            self.statusText.text = "準備に時間がかかっています。完了すると自動で開きます。通信を確認して、そのまま待つか、読み込みをやり直してください。保存済みの記録は変更していません。"
+            self.retryButton.isHidden = false; self.statusPanel.isHidden = false
+            // Keep observing this document after the notice; do not reload it.
+            self.checkAppReadiness(token: token)
+        }
         readinessTask = task; DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: task)
     }
+    private func load(_ url: URL) {
+        if location.isFixture && !fixtureNetworkReady { queuedFixtureURL = url; return }
+        beginReadiness()
+        if let currentNavigation { supersededNavigations.add(currentNavigation) }
+        currentNavigation = webView.load(URLRequest(url: url))
+    }
     @objc private func retryInitialLoad() {
-        // This action only exists over a document that has not become usable.
+        // This native control is outside the disabled Web surface. Once a
+        // document is ready, retry can never replace its editable DOM.
         guard !initialNavigationComplete else { return }
         load(staging ? location.transfer : location.base)
     }
     func resumeFromShortcut() {
         guard isViewLoaded else { return }
         layoutWebSurface(reason: "scene-active", force: true)
-        guard initialNavigationComplete else { return }
+        if !initialNavigationComplete {
+            checkAppReadiness(token: startup.epoch)
+            return
+        }
         webView.evaluateJavaScript("window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))", completionHandler: nil)
     }
     private func failedNavigation() {
         guard !initialNavigationComplete else { return }
         statusText.text = "画面を読み込めませんでした。通信を確認してください。保存済みの記録や元のWeb版は変更していません。"
         retryButton.isHidden = false; statusPanel.isHidden = false
+        view.bringSubviewToFront(statusPanel); view.bringSubviewToFront(controls)
+    }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        guard webView === self.webView, let navigation, !supersededNavigations.contains(navigation) else { return }
+        if currentNavigation !== navigation {
+            if let currentNavigation { supersededNavigations.add(currentNavigation) }
+            beginReadiness(); currentNavigation = navigation
+        }
+    }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard webView === self.webView, let navigation, currentNavigation === navigation else { return }
+        startup.commit(startup.epoch)
+        checkAppReadiness(token: startup.epoch)
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard webView === self.webView else { return }
+        guard webView === self.webView, let navigation, currentNavigation === navigation else { return }
         guard let url = webView.url, location.isApp(url) else { failedNavigation(); return }
-        if staging && location.isTransfer(url) { return } // Only the module's ready handshake completes staging.
-        checkAppReadiness(remaining: 80)
+        checkAppReadiness(token: startup.epoch)
     }
-    private func finishReadiness() { readinessTask?.cancel(); initialNavigationComplete = true; webView.isUserInteractionEnabled = true; statusPanel.isHidden = true; updateControlsVisibility(); layoutWebSurface(reason: "document-ready", force: true) }
-    private func checkAppReadiness(remaining: Int) {
-        guard !initialNavigationComplete, remaining > 0 else { return }
+    private func finishReadiness() {
+        guard startup.markReady(startup.epoch) else { return }
+        readinessTask?.cancel(); readinessPollTask?.cancel(); readinessEvaluationID = nil
+        webView.isUserInteractionEnabled = true; statusPanel.isHidden = true
+        updateControlsVisibility(); layoutWebSurface(reason: "document-ready", force: true)
+    }
+    private func checkAppReadiness(token: UUID) {
+        guard startup.shouldPoll(token), UIApplication.shared.applicationState == .active, let url = webView.url, location.isApp(url) else { return }
+        if staging && location.isTransfer(url) { return } // Only the transfer module's explicit ready handshake unlocks staging.
+        readinessPollTask?.cancel()
+        let evaluation = UUID(); readinessEvaluationID = evaluation
         let expression = location.isFixture ? "window.__sthNativeFixtureReady===true" : """
         (() => {
             const ready = target => {
@@ -331,15 +377,27 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         """
         let expectedView = webView!
         expectedView.evaluateJavaScript(expression) { [weak self, weak expectedView] result, _ in
-            guard let self, expectedView === self.webView else { return }
+            guard let self, expectedView === self.webView, self.startup.shouldPoll(token), self.readinessEvaluationID == evaluation else { return }
+            self.readinessEvaluationID = nil
             if result as? Bool == true { self.finishReadiness() }
-            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.checkAppReadiness(remaining: remaining - 1) } }
+            else {
+                let task = DispatchWorkItem { [weak self, weak expectedView] in
+                    guard let self, expectedView === self.webView else { return }
+                    self.checkAppReadiness(token: token)
+                }
+                self.readinessPollTask = task
+                let elapsed = ProcessInfo.processInfo.systemUptime - self.startup.startedAt
+                DispatchQueue.main.asyncAfter(deadline: .now() + StartupReadiness.pollDelay(elapsed: elapsed), execute: task)
+            }
         }
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         guard webView === self.webView else { decisionHandler(.cancel); return }
         if navigationResponse.isForMainFrame, let response = navigationResponse.response as? HTTPURLResponse, !(200...299).contains(response.statusCode) {
-            decisionHandler(.cancel); failedNavigation(); return
+            // Navigation responses carry no WKNavigation identity. Never let an
+            // obsolete response change the current document's readiness UI.
+            // The matching didFail callback (or soft waiting timer) handles it.
+            decisionHandler(.cancel); return
         }
         if !navigationResponse.canShowMIMEType {
             guard !staging, let url = navigationResponse.response.url, location.isDownload(url), !downloads.isBusy else { decisionHandler(.cancel); return }
@@ -349,11 +407,14 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
     }
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { guard webView === self.webView, !staging else { download.cancel(nil); return }; downloads.begin(download) }
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { guard webView === self.webView, !staging else { download.cancel(nil); return }; downloads.begin(download) }
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { if webView === self.webView { failedNavigation() } }
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { if webView === self.webView { failedNavigation() } }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { if webView === self.webView, currentNavigation === navigation { failedNavigation() } }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { if webView === self.webView, currentNavigation === navigation { failedNavigation() } }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard webView === self.webView else { return }
         journalSpeech.stop(reason: "web_process_stopped")
+        readinessTask?.cancel(); readinessPollTask?.cancel(); readinessEvaluationID = nil
+        _ = startup.begin(now: ProcessInfo.processInfo.systemUptime)
+        webView.isUserInteractionEnabled = false
         // Do not silently reload a document that may contain a draft.
         statusText.text = "表示処理が停止しました。端末に保存済みの記録は削除していません。編集中の内容を確認できないため、自動で再読み込みしていません。"
         retryButton.isHidden = true; statusPanel.isHidden = false
