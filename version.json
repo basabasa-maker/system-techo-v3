@@ -1,10 +1,10 @@
 {
-  "version": "1.7.0",
-  "build": "20261215-145735",
+  "version": "1.7.1",
+  "build": "20261215-165049",
   "assets": [
     {
       "path": "app-release.json",
-      "sha256": "8833282da2d913e5bae23691ace4671e70777c47c95a2d9ff505fd0e5a501054"
+      "sha256": "a54e26b2343042fbb7aa553be16222656d15794b522d62b89c963082566186ff"
     },
     {
       "path": "css/cover.css",
@@ -48,7 +48,7 @@
     },
     {
       "path": "css/journal.css",
-      "sha256": "c98be922378537ccb90d583c24d93a1ae1e9d4db13210cafe55eca335a60d181"
+      "sha256": "8d52537bc1a6287c3c84f1d318fbbb077a260912c23d6a324f1f1d7afa3b34ee"
     },
     {
       "path": "css/memo-editor.css",
@@ -116,7 +116,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "8d04608bc04aec3ac89661d4891376c55e59258507cdd0de89e216a4b9cfcc19"
+      "sha256": "8565f4fbffb0aa00381987314f5315ba3567ca3ea2eed0bbb50eb4c876ae78cb"
     },
     {
       "path": "js/app-runtime.js",
@@ -280,7 +280,7 @@
     },
     {
       "path": "js/journal/ui.js",
-      "sha256": "d3bbd63cba0b021365ad1fd5a196463527189ffb0e51ca9e8b9970134e1f382c"
+      "sha256": "31820407ffbbd852c860f39c7e1be193905fff7ec053680e9d8ccefaa05a70d3"
     },
     {
       "path": "js/meal-time.js",
@@ -372,7 +372,7 @@
     },
     {
       "path": "js/settings/ui.js",
-      "sha256": "1b6e853359ddd964ed0f5ab8f14667e63b17a91c2df617e2c796c44f0652073c"
+      "sha256": "d54b7e3d843188f2012e3ffdb7f2b1cfdadc414c4758a5676638f70d885c1eb6"
     },
     {
       "path": "js/settings/updater.js",
@@ -508,7 +508,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "4f19ca85871a3fd1c858628334a67d41851bd26102f0a6ff6f21dac10c1bf4f4"
+      "sha256": "485b12f076577b34d6bb596c9acfa29208a2aa7085bc6c675e1941fef8380574"
     },
     {
       "path": "vendor/codemirror/codemirror.js",

@@ -71,7 +71,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
       </section>
       <section class="settings-section" aria-labelledby="settings-update-title">
         <h2 id="settings-update-title">${inNativeApp?'手帳画面の更新':'アプリの更新'}</h2>
-        <dl class="settings-facts"><div><dt>現在のバージョン</dt><dd id="settings-current-build">${escapeHtml(currentAppVersion() || '確認できません')}</dd></div></dl>
+        <dl class="settings-facts"><div><dt>${inNativeApp?'手帳画面のバージョン':'現在のバージョン'}</dt><dd id="settings-current-build">${escapeHtml(currentAppVersion() || '確認できません')}</dd></div></dl>
         <p>${inNativeApp?'記録を残して手帳画面を更新します。iPhoneアプリ本体の更新は、配布元の案内に従ってください。':'公開されている最新版を確認し、この画面で適用します。記録・連携設定・写真は保持します。'}</p>
         <button type="button" class="btn-primary settings-update-button" id="settings-apply-update">${inNativeApp?'手帳画面を最新版に更新':'アプリを最新版に更新'}</button>
         <p id="settings-update-status" class="settings-update-status" role="status" aria-live="polite">未送信の記録や処理中の操作がある場合は、更新を止めてお知らせします。</p>

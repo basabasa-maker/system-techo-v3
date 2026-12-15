@@ -113,7 +113,7 @@ function openEditor(draft,saved=null){
   editor.modelReady=result?.available!==false&&result?.supported!==false;
   const prepare=element.querySelector('[data-prepare]');prepare.hidden=result?.code!=='model_missing'||!api()?.prepare;
   updateControls();
-  if(editor.modelReady)status('マイクを押すと10分の計測を始めます。');
+  if(editor.modelReady)status('「話し始める」を押すとマイクがオンになります。最初の開始から10分でお知らせします。');
   else status(result?.code==='model_missing'?'初回は「日本語の音声認識を準備」を押してください。認識データを取得します。発話は送信しません。':speechMessage(result?.code),true);
  }
  element.querySelector('[data-prepare]').onclick=async()=>{
@@ -122,7 +122,7 @@ function openEditor(draft,saved=null){
   try{capabilities(await api().prepare());}catch(error){status('認識データを準備できませんでした。通信を確認して再度お試しください。',true);}
   finally{if(editor?.element===element){editor.preparing=false;element.querySelector('[data-prepare]').disabled=false;updateControls();}}
  };
- if(!api())status('専用マイクには更新済みのiPhoneアプリ本体が必要です。この画面では文字入力・保存を使えます。');
+ if(!api())status('このアプリでは専用マイクがまだ利用できません。手帳画面の更新とは別に、音声入力に対応したiPhoneアプリ本体が必要です。文字入力・保存は使えます。');
  else api().capabilities().then(capabilities).catch(error=>{if(element.isConnected)status(error.message,true);});
 }
 function openSaved(value){
@@ -135,12 +135,19 @@ function renderList(){
  try{
  const records=repository.entries(),drafts=repository.drafts().filter(x=>x.text||x.startedAt);
  const filtered=records.filter(x=>!search||x.text.toLocaleLowerCase('ja').includes(search.toLocaleLowerCase('ja'))||dateLabel(x.createdAt).includes(search));
- host.innerHTML=`<section class="journal-list"><div class="journal-toolbar"><h2>ジャーナリング</h2><button type="button" class="btn-primary" data-new>＋ 話す・書く</button></div><p class="journal-caption">思ったことを、そのまま。本文はこの端末内に保存されます。</p><label class="journal-search">記録を検索<input type="search" aria-label="ジャーナリングを検索" placeholder="言葉・日時で検索" value="${escape(search)}"></label><p class="journal-status" role="status" aria-live="polite"></p><div class="journal-drafts">${drafts.length?'<h3>途中の原稿</h3>':''}${drafts.map(d=>`<button type="button" class="journal-card" data-draft="${escape(d.id)}"><time>${escape(dateLabel(d.createdAt))}</time><span>${escape(d.text.slice(0,180)||'音声入力を再開できます')}</span><small>原稿を再開</small></button>`).join('')}</div><div class="journal-entries">${filtered.map(d=>`<button type="button" class="journal-card" data-entry="${escape(d.id)}"><time>${escape(dateLabel(d.createdAt))}</time><span>${escape(d.text.slice(0,220))}</span></button>`).join('')||'<p class="journal-empty">'+(search?'一致する記録はありません。':'まだ記録はありません。マイクから気軽に始められます。')+'</p>'}</div><details class="journal-backup-details"><summary>バックアップ・復元</summary><p>Googleの自動バックアップには含まれません。暗号化したファイルを「ファイル」に保存できます。パスフレーズを失うと復元できません。</p><button type="button" class="btn-ghost" data-backup>暗号化バックアップ</button></details></section>`;
+ host.innerHTML=`<section class="journal-list"><div class="journal-toolbar"><h2>ジャーナリング</h2><button type="button" class="btn-primary journal-mic" data-new>${micIcon}<span>新しく始める</span></button></div><p class="journal-caption">「新しく始める」→「話し始める」で音声入力できます。「完了して保存」を押すと、日時を付けて残します。</p><label class="journal-search">記録を検索<input type="search" aria-label="ジャーナリングを検索" placeholder="言葉・日時で検索" value="${escape(search)}"></label><p class="journal-status" role="status" aria-live="polite"></p><div class="journal-drafts">${drafts.length?'<h3>途中の原稿</h3>':''}${drafts.map(d=>`<button type="button" class="journal-card" data-draft="${escape(d.id)}"><time>${escape(dateLabel(d.createdAt))}</time><span>${escape(d.text.slice(0,180)||'音声入力を再開できます')}</span><small>原稿を再開</small></button>`).join('')}</div><div class="journal-entries">${filtered.map(d=>`<button type="button" class="journal-card" data-entry="${escape(d.id)}"><time>${escape(dateLabel(d.createdAt))}</time><span>${escape(d.text.slice(0,220))}</span></button>`).join('')||'<p class="journal-empty">'+(search?'一致する記録はありません。':'まだ記録はありません。上の「新しく始める」から始めてください。')+'</p>'}</div><details class="journal-backup-details"><summary>バックアップ・復元</summary><p>Googleの自動バックアップには含まれません。暗号化したファイルを「ファイル」に保存できます。パスフレーズを失うと復元できません。</p><button type="button" class="btn-ghost" data-backup>暗号化バックアップ</button></details></section>`;
  host.querySelector('[data-new]').onclick=()=>{try{openEditor(repository.newDraft());}catch(error){status(error.message,true);}};
  host.querySelector('[type="search"]').addEventListener('input',event=>{const value=event.target.value,start=event.target.selectionStart;search=value;renderList();const field=host.querySelector('[type="search"]');field.focus({preventScroll:true});try{field.setSelectionRange(start,start);}catch{}});
  host.querySelectorAll('[data-draft]').forEach(button=>button.onclick=()=>{try{const draft=drafts.find(x=>x.id===button.dataset.draft);openEditor(draft);}catch(error){status(error.message,true);}});
  host.querySelectorAll('[data-entry]').forEach(button=>button.onclick=()=>{try{openSaved(records.find(x=>x.id===button.dataset.entry));}catch(error){status(error.message,true);}});
  host.querySelector('[data-backup]').onclick=openBackup;
+ const list=host.querySelector('.journal-list');
+ if(!api())status('このアプリでは専用マイクがまだ利用できません。「新しく始める」から文字入力・保存は使えます。');
+ else api().capabilities().then(result=>{
+  if(!list.isConnected||editor)return;
+  if(result?.code==='model_missing')status('音声入力の初回準備が必要です。「新しく始める」の先で「日本語の音声認識を準備」を押してください。');
+  else if(result?.available===false||result?.supported===false)status(speechMessage(result?.code),true);
+ }).catch(()=>{if(list.isConnected&&!editor)status('マイクの利用状態を確認できませんでした。「新しく始める」の先で確認できます。',true);});
  }catch(error){host.innerHTML='<section class="journal-list"><h2>ジャーナリング</h2><p class="journal-status journal-error" role="alert"></p></section>';status(error.message,true);}
 }
 function openBackup(){
