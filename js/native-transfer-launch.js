@@ -1,3 +1,4 @@
+import {assertJournalTransferSafe} from './journal/model.js';
 import {assertTransferFrame} from './native-transfer-guard.js';
 import {hasPendingWrites} from './gas-client.js';
 import {hasPendingUploads} from './memo/attachments.js';
@@ -8,6 +9,7 @@ import {sharedDataSafety} from './workspace/data-safety.js';
 
 export const TRANSFER_INTENT='sth-native-export-intent';
 export function inspectTransferFrame(){
+ assertJournalTransferSafe();
  return assertTransferFrame({doc:document,ready:window.__sthStartup?.isReady?.()??true,writing:hasPendingWrites(),uploading:hasPendingUploads(),goalUploading:hasPendingGoalPhotos(),unsavedText:hasUnsavedHabitText(),staged:sharedDataSafety.stagedKeys(),healthPending:!!healthBridge.pending()});
 }
 if(typeof window!=='undefined')window.__sthNativeTransferReady=inspectTransferFrame;

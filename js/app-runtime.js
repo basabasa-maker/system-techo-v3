@@ -170,7 +170,7 @@ document.addEventListener("visibilitychange", () => {
   hiddenAt = 0;
   const a = document.activeElement;
   const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-  if (typing || document.querySelector(".modal-backdrop, .ink-detail, .memo-detail")) return;
+  if (typing || document.querySelector(".modal-backdrop, .ink-detail, .memo-detail, .journal-editor")) return;
   switchTab(appState.activeTab,{force:true});
 });
 

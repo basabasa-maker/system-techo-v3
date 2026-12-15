@@ -4,7 +4,7 @@ export const WORKSPACE_PAGES=Object.freeze([
  {id:'calendar',label:'週間カレンダー'},{id:'task',label:'タスク'},
  {id:'shopping',label:'買い物'},{id:'habit',label:'習慣'},{id:'meal',label:'食事'},
  {id:'memo',label:'メモ'},{id:'ideas',label:'アイデア'},{id:'sketch',label:'自由帳'},
- {id:'handwriting',label:'手書き'},{id:'goals',label:'目標'},
+ {id:'handwriting',label:'手書き'},{id:'goals',label:'目標'},{id:'journaling',label:'ジャーナリング'},
 ].map(Object.freeze));
 const valid=id=>WORKSPACE_PAGES.some(page=>page.id===id);
 export function readWorkspacePreferences(storage=globalThis.localStorage){

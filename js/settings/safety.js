@@ -45,6 +45,7 @@ export function createUpdateSafety(options = {}) {
     if (!doc || typeof doc.querySelector !== 'function' || typeof doc.querySelectorAll !== 'function') {
       throw new Error('画面と保存状況を確認できないため、更新していません。');
     }
+    if (doc.querySelector('.journal-editor,.journal-backup,[data-journal-busy="true"]')) throw new Error('ジャーナリングの入力・バックアップを閉じてから、アプリを更新してください。原稿は端末に残します。');
     const dirtyText = habitTextDirty();
     if (typeof dirtyText !== 'boolean') throw new Error('文章の保存状況を確認できないため、更新していません。');
     if (dirtyText) throw new Error('未保存の文章があります。設定を閉じ、習慣の文章を保存してからアプリを更新してください。');

@@ -1,3 +1,4 @@
+import {hasJournalData,assertJournalTransferSafe} from '../journal/model.js';
 // No network calls. The caller pauses the source app, and native owns a fresh
 // quarantined WKWebsiteDataStore until the verified receipt is accepted.
 export const TRANSFER_JOURNAL='__sth_native_transfer_state_v1';
@@ -31,6 +32,7 @@ export function createBrowserAdapter(options={}){
  const origin=options.origin??globalThis.location?.origin;
  const locks=options.locks??globalThis.navigator?.locks;
  async function snapshot(){
+  assertJournalTransferSafe(storage);
   if(!storage||!idb?.databases||!cacheStorage?.keys)throw Error('この環境では端末データ全体を安全に移せません。原本は変更していません。');
   const localStorage=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key?.startsWith('sth_v3_'))localStorage.push([key,storage.getItem(key)]);}localStorage.sort((a,b)=>a[0].localeCompare(b[0],'en'));
   const descriptions=(await idb.databases()).filter(d=>related(d.name||'')).sort((a,b)=>a.name.localeCompare(b.name,'en'));
@@ -43,6 +45,7 @@ export function createBrowserAdapter(options={}){
   return {localStorage,databases,attachments};
  }
  async function isEmpty(){
+  if(hasJournalData(storage))return false;
   if(storage.getItem(TRANSFER_JOURNAL)!==null)return false;
   for(let i=0;i<storage.length;i++)if(storage.key(i)?.startsWith('sth_v3_'))return false;
   if((await idb.databases()).some(d=>related(d.name||'')))return false;

@@ -35,6 +35,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ジャーナリングの発話を端末内で文字にするためにマイクを使います。音声ファイルは保存しません。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>日本語の発話を端末内だけで文字にします。外部の音声認識には送信しません。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

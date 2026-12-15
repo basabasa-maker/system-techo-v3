@@ -38,6 +38,7 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         let alert = UIAlertController(title: "ファイルを保存できませんでした", message: "サイズを確認できる64MB以内のファイルを選んでください。原稿や保存済みの記録は変更していません。", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "閉じる", style: .default)); self.present(alert, animated: true)
     })
+    private lazy var journalSpeech = JournalSpeechBridge(location: location, allowed: { [weak self] in self?.staging == false })
     private let activeStoreKey: String
     private static let maximumFileBytes = 64 * 1024 * 1024
 
@@ -134,12 +135,14 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         guard staging else { return }
         readinessTask?.cancel(); selectedFileHash = nil; queuedFixtureURL = nil; fixtureNetworkReady = false
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "systemTechoTransfer", contentWorld: .page)
+        journalSpeech.detach()
         webView.stopLoading(); webView.removeFromSuperview(); storeID = UUID(); makeWebView()
         if location.isFixture { installFixtureNetworkBoundary() }
         view.bringSubviewToFront(statusPanel); view.bringSubviewToFront(controls)
     }
     private func makeWebView() {
         let configuration = WKWebViewConfiguration()
+        journalSpeech.install(on: configuration)
         configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: storeID)
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -168,6 +171,7 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
         webView.accessibilityIdentifier = "native-webview-" + UUID().uuidString
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.isUserInteractionEnabled = false
+        journalSpeech.attach(webView)
         webView.navigationDelegate = self; webView.uiDelegate = self
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
@@ -349,6 +353,7 @@ final class NotebookViewController: UIViewController, WKNavigationDelegate, WKUI
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { if webView === self.webView { failedNavigation() } }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard webView === self.webView else { return }
+        journalSpeech.stop(reason: "web_process_stopped")
         // Do not silently reload a document that may contain a draft.
         statusText.text = "表示処理が停止しました。端末に保存済みの記録は削除していません。編集中の内容を確認できないため、自動で再読み込みしていません。"
         retryButton.isHidden = true; statusPanel.isHidden = false

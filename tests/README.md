@@ -280,3 +280,7 @@ Node229件、生成8件、設定19件、実SW4×2件が成功。移行モード�
 - `tests/native-transfer-ui.cjs` (`NATIVE_UI_ENGINE=webkit`): 実設定→専用ページ→Blob保存→source hold→fresh native境界模擬で復元/採用。Swift実境界はnative UI XCTestで別確認する。
 - `tests/native-source-hold.cjs`: 起動前停止、既存原稿DOM保持、明示取消と解除失敗。エンジン/出力先はファイル冒頭。
 - `native/ios/tests/UI/NotebookUITests.swift`: 127.0.0.1合成fixtureを明示した場合だけ実UIKit/WKを起動。署名や実機・本番APIを使わない。手順と未確認範囲は[native-ios-rollout.md](../docs/native-ios-rollout.md)。
+
+## ジャーナリング（1.7.0未公開候補）
+
+`tests/journal.test.mjs` は原稿・版・10分・暗号化復旧、`tests/journal-transfer-boundary.test.mjs` は既存の平文引継ぎからの隔離を確認する。`tests/journal.cjs` はroot入口の実UI10ケース（合成Speech bridge、外部API全遮断）を用意。`JOURNAL_TEST` / `JOURNAL_ARTIFACT_DIR` で絞込み/画面保存先を選べる。ブラウザ実行制限により新UI試験は未実行。実機音声入力・モデル取得・10分連続認識の確認とは区別する。[仕様・検証限界](../docs/journaling.md)。

@@ -139,3 +139,36 @@ Native側はview layout、safe-area変更、回転transition完了、scene resum
 最終navigation小ケース`UI-navigation-final.xcresult`は、実メモへrun固有文字を入力→設定のprivacy target=_blank→設定を閉じる入口で、元WK/実editor token/入力文字保持が成功した。発信元scope/origin検査とHTTP(S)/credentials拒否の純粋policyはDebug58・Release56成功。最終Release generic iPhone buildも署名なしで成功し、生成InfoはiPhoneOS27.2・ATS例外/loopback無し、バイナリにfixture診断出力marker/診断メニュー文字列が無いことを確認した。
 
 OS Split Viewは最後に公式talkのhome indicatorから側面へdragする実操作を1回試した。Open内側の合成メモ（baseline951×669、実token/今回入力した識別文字を確認）から左へdragした結果はApp Switcherで、分割drop領域は観測できなかった。表示された同app cardで継続しようとした時点でCUAがMac lockを報告し、dragは実行されなかった。接続状態の原因は未確定であり、本人が端末をlockしたと断定しない。OS分割成功/失敗を製品の結論にせず未確認のまま残す。証拠は`os-split-attempt.json`/`os-split-measurements.json`/`os-split-attempt-app-switcher.png`。自作simはshutdown確認、本人端末への操作は0。Device Hubのcleanup接続確認は親担当へ引き継いだ。
+
+## ジャーナリングの端末内音声入力（実装候補、未配布）
+
+`JournalSpeechBridge` / `JournalSpeechEngine`は既存の転送・保存処理とは独立したモジュール。iOS26以降の`SpeechAnalyzer`と`SpeechTranscriber`を日本語`ja-JP`で使う。長時間音声に適した端末内モデルを使用し、SFSpeechRecognizerや外部サービスへのfallbackは行わない。旧OS・非対応機器・未導入モデルは明示して停止する。音声はメモリ上のPCMだけを渡し、録音ファイルや音声・文字のnative保存、ログ出力をしない。
+
+日本語モデルの取得は`prepare()`を本人が押した場合に限る。AppleのAssetInventoryで言語モデルを取得し、認識音声をサーバへ送る処理はない。capabilities/startではモデルをダウンロードしない。マイクと音声認識の許可は最初のstart時にOSへ要求する。start待ちのstop・背景移行・音声中断も認識を停止し、最後の途中文を保持してfinalイベントを返す。Web側が10分タイマーと原稿保存を管理する。
+
+同origin・app scopeの左/右iframeも利用可。未採用staging/transfer画面や外部originは禁止。bridgeはisolated content worldに登録し、start/prepareはそのworldで`navigator.userActivation.isActive`を必須とする。WebページのAPIは次のPromise wrapperだけ。
+
+```js
+await window.__sthJournalSpeech.capabilities();
+await window.__sthJournalSpeech.prepare(); // 本人が押したモデル準備ボタンから同期的に呼ぶ
+await window.__sthJournalSpeech.start('unique-session-id'); // 本人の開始ボタンから同期的に呼ぶ
+await window.__sthJournalSpeech.stop('unique-session-id');
+window.addEventListener('system-techo-journal-speech', ({detail}) => {
+  // detail: {type:'partial'|'final'|'error',requestId,text,code?,reason?}
+  // textはこの認識sessionの累積全文。partialごとに追記せず置き換える。
+});
+```
+
+start/stopは本人の発信documentとrequestIdを結び付け、別paneからのstopを拒否する。新documentへ遷移した後には古い結果を渡さない。partialは暫定範囲を置換し、確定範囲だけを連結する。停止時の確定処理は最大4秒、失敗・時間切れでも保持済み文字をfinalで返す。背景移行時は即座にマイクを止め、確定待ちをせず保持済み文字を返す。
+
+確認済み: Simulator向け署名なしDebugビルド、合成テキスト状態試験、isolated DOM bridge試験、実AVAudioConverterで合成PCMの44.1kHz→16kHz変換。実マイク・日本語モデル取得・実機の認識精度・10分連続認識・WK内でのOS許可とイベント配送は未検証。Simulatorへinstall/起動せず、productionへ接続していない。
+
+```sh
+swiftc native/ios/BasabasaTecho/JournalSpeechState.swift native/ios/tests/JournalSpeechChecks.swift -o /tmp/journal-speech-checks
+/tmp/journal-speech-checks
+swiftc native/ios/BasabasaTecho/JournalSpeechAudioConverter.swift native/ios/tests/JournalSpeechAudioChecks.swift -o /tmp/journal-audio-checks
+/tmp/journal-audio-checks
+node native/ios/tests/journal-speech-bridge.cjs
+```
+
+Apple一次資料: [SpeechAnalyzer（WWDC25）](https://developer.apple.com/videos/play/wwdc2025/277/)。実装のAPI型はXcode27.2/iOS27.2 SDKのSpeech.swiftinterfaceでも照合した。

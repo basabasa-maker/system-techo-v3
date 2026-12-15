@@ -3,35 +3,11 @@
 
 import { GAS_URL } from "./config.js";
 import { assertSourceCanSend } from "./native-source-hold.js";
+import { createJsonTransport } from "./network/json-transport.js";
 
-// Read-only activity signal for safe in-app updates. Count the full response,
-// including its decoding; callers retain the same API and error behavior.
-let pendingWrites = 0;
-export function hasPendingWrites() { return pendingWrites > 0; }
-
-async function fetchJson(url, options) {
-  const writing = options?.method?.toUpperCase() === "POST";
-  if (writing) assertSourceCanSend();
-  if (writing) pendingWrites++;
-  try {
-    const res = await fetch(url, {
-      mode: "cors",
-      redirect: "follow",
-      ...options,
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const text = await res.text();
-    try {
-      return JSON.parse(text);
-    } catch (e) {
-      throw new Error("Invalid JSON response (GAS access denied?)");
-    }
-  } finally {
-    if (writing) pendingWrites--;
-  }
-}
+// Keep one write-activity counter for this API module, including body decoding.
+const {fetchJson, hasPendingWrites} = createJsonTransport({beforeWrite: assertSourceCanSend});
+export {hasPendingWrites};
 
 // ---- Task ----
 

@@ -83,7 +83,7 @@ export function showAppSettings({ onOpenHealthSettings, onInspectHealthSteps, he
         <button type="button" class="btn-primary settings-update-button" id="settings-open-backup">Googleでバックアップを設定</button>
         <button type="button" class="btn-ghost" id="settings-refresh-backup">状態を再確認</button>
         <p class="settings-small">管理者のGoogleアカウントで有効化・停止・保存したコピーの確認ができます。初回はGoogleの許可が必要です。管理画面から戻ると状態を確認します。</p>
-        <p class="settings-small">過去のコピーは自動削除しません。この端末だけの設定・未送信の記録・外部カレンダーは対象外です。</p>
+        <p class="settings-small">過去のコピーは自動削除しません。ジャーナリングの本文・原稿、この端末だけの設定・未送信の記録・外部カレンダーは対象外です。ジャーナリングは専用の「暗号化バックアップ」で別に保存します。</p>
       </section>
       <section class="settings-section" aria-labelledby="settings-health-title">
         <h2 id="settings-health-title">ヘルスケア連携</h2>

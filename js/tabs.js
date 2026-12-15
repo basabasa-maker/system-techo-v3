@@ -1,3 +1,4 @@
+import {renderJournalTab, refreshJournalTab, disposeJournalTab} from './journal/ui.js';
 // tabs.js - タブの入口を登録する。入力中・取得中の状態は各機能が管理する。
 import { renderTaskWorkspace, refreshTaskWorkspace, disposeTaskWorkspace, refreshTaskWorkspaceFromCache } from "./task-workspace.js";
 import { renderMemoWorkspace, refreshMemoWorkspace, disposeMemoWorkspace, refreshMemoWorkspaceFromCache } from "./memo-workspace.js";
@@ -17,5 +18,6 @@ export const TAB_DEFINITIONS = Object.freeze({
   habit: { render: renderHabitTab, refresh: () => pullHabit(), resume: resumeHealthSync, dispose: disposeHabitTab, localRefresh: refreshHabitFromCache },
   meal: { render: renderMealTab, refresh: () => pullMeal(), localRefresh: refreshMealFromCache },
   memo: { render: renderMemoWorkspace, refresh: refreshMemoWorkspace, dispose: disposeMemoWorkspace, localRefresh: refreshMemoWorkspaceFromCache },
+  journaling: {render:renderJournalTab, refresh:refreshJournalTab, dispose:disposeJournalTab, localRefresh:refreshJournalTab},
   goals: { render: renderGoalsTab, refresh: () => pullGoals(), dispose: disposeGoalsTab, localRefresh: refreshGoalsFromCache },
 });
